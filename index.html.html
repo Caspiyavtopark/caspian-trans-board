@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ТОО "Caspian Trans Corporation" — График рейсов и тарифы (1 страница)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      overflow: hidden;
+    }
+
+    /* На узких мобильных устройствах разрешаем вертикальный скролл для читаемости */
+    @media (max-width: 1023px) {
+      html, body {
+        height: auto;
+        overflow-y: auto;
+      }
+    }
+
+    /* Визуальная индикация редактируемых элементов */
+    body.edit-mode [data-editable="true"] {
+      outline: 1.5px dashed #2563eb;
+      outline-offset: -2px;
+      background-color: rgba(219, 234, 254, 0.65) !important;
+      cursor: text;
+      transition: background-color 0.15s ease;
+    }
+
+    body.edit-mode [data-editable="true"]:hover,
+    body.edit-mode [data-editable="true"]:focus {
+      outline: 2px solid #1d4ed8;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+      border-radius: 3px;
+    }
+
+    /* Выделение прямых рейсов из Актау золотисто-желтым */
+    .outbound-row {
+      background: linear-gradient(90deg, #fef08a 0%, #fef9c3 100%);
+    }
+    .outbound-row:hover {
+      background: #fde047;
+    }
+
+    .inbound-row {
+      background-color: #ffffff;
+    }
+    .inbound-row:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Адаптивные размеры шрифтов для таблиц на 1 странице */
+    .board-table th {
+      font-size: clamp(9.5px, 0.68vw, 12.5px);
+      line-height: 1.15;
+    }
+    .board-table td {
+      font-size: clamp(10.5px, 0.78vw, 14px);
+      line-height: 1.15;
+    }
+    .board-time-cell {
+      font-size: clamp(11px, 0.85vw, 15px) !important;
+    }
+
+    /* Стили для печати ровно на 1 альбомный лист */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 4mm;
+      }
+      html, body {
+        width: 100% !important;
+        height: 100% !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #app-shell {
+        height: 100vh !important;
+        padding: 0 !important;
+        gap: 4px !important;
+      }
+      .print-flat {
+        box-shadow: none !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      .outbound-row {
+        background: #fef08a !important;
+      }
+      .header-banner {
+        background: #071938 !important;
+        color: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Уведомления (Toast) -->
+  <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none no-print"></div>
+
+  <!-- Модальное окно подтверждения сброса -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900 mb-2">Сбросить все изменения?</h3>
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        Все отредактированные тексты, добавленные строки и загруженный логотип вернутся к исходным значениям.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="cancel-reset-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Отмена
+        </button>
+        <button id="confirm-reset-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">
+          Сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Плавающая компактная панель управления (не занимает место в потоке страницы) -->
+  <div id="floating-controls" class="fixed top-2 right-2 z-40 flex items-center gap-1.5 no-print">
+    <!-- Выдвижная панель кнопок -->
+    <div id="toolbar-drawer" class="hidden items-center flex-wrap gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-2.5 py-1.5 rounded-xl shadow-2xl border border-slate-700">
+      <button id="toggle-edit-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
+        <span>✏️</span>
+        <span id="edit-btn-text">Редактировать тексты</span>
+      </button>
+
+      <label for="logo-upload-input" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white cursor-pointer transition">
+        <span>🖼️ Логотип</span>
+      </label>
+
+      <button id="add-schedule-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition" title="Добавить новый маршрут (туда, обратно и тариф)">
+        + Добавить маршрут
+      </button>
+
+      <button id="add-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition" title="Добавить столбец рейса (7-й, 8-й и т.д.)">
+        + Столбец рейса
+      </button>
+
+      <button id="remove-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-rose-400 hover:bg-rose-300 text-slate-950 transition" title="Удалить последний столбец рейса">
+        - Столбец рейса
+      </button>
+
+      <button id="print-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Отправить на принтер или сохранить в PDF">
+        <span>🖨️ Печать / PDF</span>
+      </button>
+
+      <button id="export-html-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition" title="Скачать готовый HTML-код со всеми изменениями">
+        <span>💾 Скачать HTML</span>
+      </button>
+
+      <button id="fullscreen-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition" title="На весь экран (ТВ-панель)">
+        <span>⛶</span>
+      </button>
+
+      <button id="reset-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white transition" title="Сбросить к исходным">
+        <span>↺</span>
+      </button>
+    </div>
+
+    <!-- Кнопка открытия/скрытия панели управления -->
+    <button id="toggle-drawer-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-bold shadow-lg border border-slate-600/80 backdrop-blur transition" title="Панель управления и редактирования">
+      <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span id="drawer-toggle-label">Управление</span>
+    </button>
+  </div>
+
+  <!-- ОСНОВНОЙ ОДНОСТРАНИЧНЫЙ КОНТЕЙНЕР (100vh) -->
+  <div id="app-shell" class="w-full lg:h-screen flex flex-col p-2 sm:p-2.5 gap-2 overflow-hidden">
+
+    <!-- КОМПАКТНАЯ ШАПКА (~70px) -->
+    <header class="header-banner shrink-0 relative overflow-hidden rounded-xl bg-gradient-to-r from-[#071938] via-[#0d2d62] to-[#082047] text-white shadow-md border border-blue-900/70 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 print-flat">
+      <!-- Декоративный блик -->
+      <div class="absolute right-1/4 -top-12 w-64 h-32 rounded-full bg-sky-400/15 blur-2xl pointer-events-none"></div>
+
+      <!-- Слева: Логотип компании (клик для загрузки своего) -->
+      <div class="relative z-10 flex items-center gap-3 shrink-0">
+        <label for="logo-upload-input" title="Нажмите, чтобы загрузить свой логотип" class="group relative bg-white rounded-lg px-2 py-1 shadow border border-sky-300/50 flex items-center justify-center w-32 sm:w-40 h-12 sm:h-14 overflow-hidden cursor-pointer">
+          <img id="custom-logo-img" src="" alt="Логотип Caspian Trans Corporation" class="hidden max-w-full max-h-full object-contain" />
+          
+          <!-- Фирменный векторный логотип автобуса Caspian Trans Corporation -->
+          <svg id="default-logo-svg" viewBox="0 0 420 195" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="busDarkBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#041538" />
+                <stop offset="55%" stop-color="#0b3175" />
+                <stop offset="100%" stop-color="#062052" />
+              </linearGradient>
+              <linearGradient id="busGlass" x1="0%" y1="0%" x2="100%" y2="85%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="30%" stop-color="#0284c7" />
+                <stop offset="75%" stop-color="#082459" />
+                <stop offset="100%" stop-color="#031333" />
+              </linearGradient>
+              <linearGradient id="cyanAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="50%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#0284c7" />
+              </linearGradient>
+            </defs>
+            <path d="M 46 36 C 24 36, 18 48, 17 65 C 16 72, 26 73, 28 66 C 30 53, 33 45, 44 43 Z" fill="url(#busDarkBlue)" />
+            <path d="M 142 9 C 92 11, 56 22, 48 38 L 24 114 C 19 128, 22 142, 42 146 C 72 151, 108 150, 126 144 L 136 104 L 340 78 L 333 58 L 154 13 C 150 10, 146 9, 142 9 Z" fill="url(#busDarkBlue)" />
+            <path d="M 129 19 C 92 21, 65 29, 58 42 L 36 102 C 58 109, 96 109, 122 103 L 132 24 C 132 21, 131 19, 129 19 Z" fill="url(#busGlass)" />
+            <path d="M 65 38 L 46 96 L 62 99 L 81 33 Z" fill="#ffffff" opacity="0.22" />
+            <path d="M 135 18 C 122 18, 118 24, 117 44 C 116 52, 127 53, 129 45 L 132 26 L 144 26 L 144 18 Z" fill="#ffffff" />
+            <path d="M 120 26 L 118 44 C 118 49, 125 50, 127 44 L 129 26 Z" fill="url(#cyanAccent)" />
+            <path d="M 155 21 L 222 39 L 217 82 L 142 93 Z" fill="url(#busDarkBlue)" stroke="#ffffff" stroke-width="2.5" />
+            <path d="M 225 40 L 274 52 L 271 76 L 220 82 Z" fill="url(#busDarkBlue)" stroke="#ffffff" stroke-width="2" />
+            <path d="M 277 53 L 315 62 L 313 73 L 274 76 Z" fill="url(#busDarkBlue)" stroke="#ffffff" stroke-width="1.8" />
+            <path d="M 31 108 C 56 121, 102 121, 132 107 L 126 123 C 96 135, 56 135, 27 121 Z" fill="#ffffff" />
+            <path d="M 34 112 C 58 123, 99 123, 126 112 L 122 119 C 96 129, 58 129, 31 118 Z" fill="url(#cyanAccent)" />
+            <path d="M 134 103 L 225 74 L 368 85 L 225 81 L 128 118 Z" fill="url(#cyanAccent)" />
+            <path d="M 186 105 C 212 87, 240 83, 272 86 L 378 92 C 295 92, 246 91, 186 105 Z" fill="url(#busDarkBlue)" />
+            <text x="134" y="146" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="52" letter-spacing="1.5" fill="url(#busDarkBlue)">CASPIAN</text>
+            <text x="24" y="182" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="1.2" fill="#061c47">TRANS CORPORATION</text>
+          </svg>
+
+          <div class="no-print absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center px-1">
+            Сменить логотип
+          </div>
+        </label>
+        <input type="file" id="logo-upload-input" accept="image/*" class="hidden" />
+      </div>
+
+      <!-- По центру: Полное название компании на казахском и русском языках -->
+      <div class="relative z-10 flex-1 text-center min-w-0">
+        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 leading-tight">
+          <h1 data-editable="true" data-key="company_name_kz" class="text-sm sm:text-lg xl:text-xl font-black tracking-tight text-white">
+            «Caspian Trans Corporation» ЖШС
+          </h1>
+          <span class="hidden sm:inline text-sky-400 font-black">•</span>
+          <h2 data-editable="true" data-key="company_name_ru" class="text-sm sm:text-lg xl:text-xl font-extrabold tracking-tight text-sky-300">
+            ТОО «Caspian Trans Corporation»
+          </h2>
+        </div>
+        <p data-editable="true" data-key="header_subtitle" class="text-[10px] sm:text-xs text-slate-200/95 font-bold uppercase tracking-wide truncate mt-0.5">
+          ГРАФИК ДВИЖЕНИЯ И ТАРИФЫ ПРИГОРОДНЫХ И МЕЖРАЙОННЫХ МАРШРУТОВ / ҚАЛА МАҢЫ ЖӘНЕ АУДАНАРАЛЫҚ БАҒЫТТАРДЫҢ ҚОЗҒАЛЫС КЕСТЕСІ МЕН ТАРИФТЕРІ
+        </p>
+      </div>
+    </header>
+
+    <!-- ЕДИНАЯ ТАБЛИЦА НА ВСЮ ШИРИНУ СТРАНИЦЫ (100vh) -->
+    <main class="flex-1 min-h-0 flex flex-col bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden print-flat">
+      <!-- Верхняя информационная полоса таблицы -->
+      <div class="shrink-0 bg-gradient-to-r from-slate-900 via-[#0b295c] to-slate-900 text-white px-3 py-1 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+          <h3 data-editable="true" data-key="board_title" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide truncate">
+            БІРЫҢҒАЙ РЕЙСТЕР КЕСТЕСІ МЕН ТАРИФТЕР / ЕДИНОЕ РАСПИСАНИЕ РЕЙСОВ И ТАРИФОВ
+          </h3>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 text-[10px] sm:text-[11px]">
+          <span data-editable="true" data-key="schedule_legend" class="hidden md:inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/30">
+            <span class="w-2 h-2 rounded-xs bg-amber-300 inline-block"></span> Желтый — отправление из г. Актау
+          </span>
+          <span data-editable="true" data-key="info_terminal" class="font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/30">
+            Начальная остановка: Сары базар
+          </span>
+        </div>
+      </div>
+
+      <!-- Контейнер единой таблицы -->
+      <div class="flex-1 min-h-0 overflow-x-auto lg:overflow-hidden">
+        <table class="board-table w-full h-full border-collapse text-center">
+          <thead id="unified-thead">
+            <!-- Заголовки генерируются динамически -->
+          </thead>
+          <tbody id="unified-tbody" class="divide-y divide-slate-300">
+            <!-- Строки маршрутов + тарифов генерируются из JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Компактный нижний колонтитул с памяткой пассажирам -->
+      <footer class="shrink-0 bg-slate-100 border-t border-slate-300 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-700">
+        <span data-editable="true" data-key="footer_kz" class="font-semibold truncate">
+          📌 Құрметті жолаушылар! Автобус жөнелтілуіне 15 минут бұрын келіңіздер. Төлем қолма-қол және карта/QR арқылы.
+        </span>
+        <span data-editable="true" data-key="footer_ru" class="font-bold text-slate-800 truncate">
+          Уважаемые пассажиры! Просим прибывать на посадку за 15 минут до отправления. Оплата: наличный и безналичный расчет.
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'caspian_trans_corp_unified_v3';
+
+    const DEFAULT_DATA = {
+      logoDataUrl: null,
+      texts: {
+        company_name_kz: '«Caspian Trans Corporation» ЖШС',
+        company_name_ru: 'ТОО «Caspian Trans Corporation»',
+        header_subtitle: 'ГРАФИК ДВИЖЕНИЯ И ТАРИФЫ ПРИГОРОДНЫХ И МЕЖРАЙОННЫХ МАРШРУТОВ / ҚАЛА МАҢЫ ЖӘНЕ АУДАНАРАЛЫҚ БАҒЫТТАРДЫҢ ҚОЗҒАЛЫС КЕСТЕСІ МЕН ТАРИФТЕРІ',
+        board_title: 'БІРЫҢҒАЙ РЕЙСТЕР КЕСТЕСІ МЕН ТАРИФТЕР / ЕДИНОЕ РАСПИСАНИЕ РЕЙСОВ И ТАРИФОВ',
+        schedule_legend: 'Желтый — отправление из г. Актау',
+        info_terminal: 'Начальная остановка: Сары базар',
+        th_route: 'Маршрут / Бағыт',
+        th_stops: 'Остановки / Аялдамалар',
+        tt_main: 'Тариф (₸)',
+        tt_child: 'Детский / Балалар',
+        tt_adult: 'Взрослый / Ересек',
+        tt_cc: 'Нал.',
+        tt_cb: 'Безнал',
+        tt_ac: 'Нал.',
+        tt_ab: 'Безнал',
+        footer_kz: '📌 Құрметті жолаушылар! Автобус жөнелтілуіне 15 минут бұрын келіңіздер. Төлем қолма-қол және карта/QR арқылы.',
+        footer_ru: 'Уважаемые пассажиры! Просим прибывать на посадку за 15 минут до отправления. Оплата: наличный и безналичный расчет.'
+      },
+      tripHeaders: [
+        { title: '1 - рейс', sub: 'Отправление / Жөнелту' },
+        { title: '2 - рейс', sub: 'Отправление / Жөнелту' },
+        { title: '3 - рейс', sub: 'Отправление / Жөнелту' },
+        { title: '4 - рейс', sub: 'Отправление / Жөнелту' },
+        { title: '5 - рейс', sub: 'Отправление / Жөнелту' },
+        { title: '6 - рейс', sub: 'Отправление / Жөнелту' }
+      ],
+      routes: [
+        {
+          num: '1',
+          outRoute: 'Актау - Форт-Шевченко',
+          inRoute: 'Форт-Шевченко - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Форт-Шевченко',
+          outTimes: ['7:00', '10:00', '12:00', '15:00', '17:10', '19:10'],
+          inTimes: ['7:00', '8:00', '10:00', '13:00', '15:00', '19:00'],
+          cCash: '250',
+          cCard: '250',
+          aCash: '500',
+          aCard: '500'
+        },
+        {
+          num: '2',
+          outRoute: 'Актау - Шетпе',
+          inRoute: 'Шетпе - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Шетпе',
+          outTimes: ['7:00', '10:00', '12:00', '15:00', '17:20', '19:20'],
+          inTimes: ['7:00', '8:00', '10:00', '13:00', '15:00', '19:00'],
+          cCash: '350',
+          cCard: '350',
+          aCash: '700',
+          aCard: '700'
+        },
+        {
+          num: '3',
+          outRoute: 'Актау - Курык',
+          inRoute: 'Курык - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Курык',
+          outTimes: ['7:00', '10:10', '14:00', '15:10', '17:50', '19:10'],
+          inTimes: ['7:00', '9:00', '12:00', '15:20', '17:00', '19:00'],
+          cCash: '150',
+          cCard: '150',
+          aCash: '300',
+          aCard: '300'
+        },
+        {
+          num: '4',
+          outRoute: 'Актау - Жетибай',
+          inRoute: 'Жетибай - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Жетибай',
+          outTimes: ['7:10', '10:00', '14:00', '17:10', '19:00', '—'],
+          inTimes: ['7:00', '10:00', '4:00', '17:00', '19:00', '—'],
+          cCash: '200',
+          cCard: '200',
+          aCash: '400',
+          aCard: '400'
+        },
+        {
+          num: '5',
+          outRoute: 'Актау - Мунайшы',
+          inRoute: 'Мунайшы - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Мунайшы',
+          outTimes: ['7:10', '9:40', '14:30', '17:00', '19:10', '—'],
+          inTimes: ['7:00', '9:30', '14:30', '17:00', '19:00', '—'],
+          cCash: '200',
+          cCard: '200',
+          aCash: '400',
+          aCard: '400'
+        },
+        {
+          num: '6',
+          outRoute: 'Актау - Бейнеу',
+          inRoute: 'Бейнеу - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Бейнеу',
+          outTimes: ['7:00', '14:00', '16:00', '—', '—', '—'],
+          inTimes: ['6:00', '8:00', '15:00', '—', '—', '—'],
+          cCash: '1000',
+          cCard: '1000',
+          aCash: '2000',
+          aCard: '2000'
+        },
+        {
+          num: '7',
+          outRoute: 'Актау - Таушык',
+          inRoute: 'Таушык - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Таушык',
+          outTimes: ['10:00', '18:00', '—', '—', '—', '—'],
+          inTimes: ['7:00', '14:00', '—', '—', '—', '—'],
+          cCash: '200',
+          cCard: '200',
+          aCash: '450',
+          aCard: '450'
+        },
+        {
+          num: '8',
+          outRoute: 'Актау - Бекет-ата',
+          inRoute: 'Бекет-ата - Актау',
+          startStop: 'Сары базар',
+          endStop: 'Бекет Ата',
+          outTimes: ['СБ, ВС 7:00', '—', '—', '—', '—', '—'],
+          inTimes: ['СБ, ВС 17:00', '—', '—', '—', '—', '—'],
+          cCash: '750',
+          cCard: '750',
+          aCash: '1500',
+          aCard: '1500'
+        }
+      ]
+    };
+
+    let appState = loadState();
+    let isEditMode = false;
+    let isDrawerOpen = false;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            logoDataUrl: parsed.logoDataUrl || null,
+            texts: { ...DEFAULT_DATA.texts, ...(parsed.texts || {}) },
+            tripHeaders: Array.isArray(parsed.tripHeaders) && parsed.tripHeaders.length > 0
+              ? parsed.tripHeaders
+              : JSON.parse(JSON.stringify(DEFAULT_DATA.tripHeaders)),
+            routes: Array.isArray(parsed.routes) ? parsed.routes : JSON.parse(JSON.stringify(DEFAULT_DATA.routes))
+          };
+        }
+      } catch (e) {
+        console.error('Ошибка загрузки состояния:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState(notify = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (notify) showToast('Изменения сохранены!', 'success');
+      } catch (e) {
+        showToast('Не удалось сохранить в память браузера', 'error');
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      el.className = `px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xl border ${styles[type] || styles.info} transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderTextsAndLogo() {
+      document.querySelectorAll('[data-editable="true"][data-key]').forEach(el => {
+        const key = el.getAttribute('data-key');
+        if (appState.texts[key] !== undefined) {
+          el.innerHTML = appState.texts[key];
+        }
+      });
+
+      const img = document.getElementById('custom-logo-img');
+      const svg = document.getElementById('default-logo-svg');
+      if (appState.logoDataUrl) {
+        img.src = appState.logoDataUrl;
+        img.classList.remove('hidden');
+        svg.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        svg.classList.remove('hidden');
+      }
+    }
+
+    function renderUnifiedTable() {
+      const thead = document.getElementById('unified-thead');
+      const tbody = document.getElementById('unified-tbody');
+      const tripCount = appState.tripHeaders.length;
+
+      // 3-уровневая шапка единой таблицы:
+      // 1-й уровень: № | Маршрут / Бағыт | Остановки / Аялдамалар | [1..N рейсы] | Тариф (₸) [colspan=4] | ×
+      // 2-й уровень: [Отправление / Жөнелту для каждого рейса] | Детский / Балалар [colspan=2] | Взрослый / Ересек [colspan=2]
+      // 3-й уровень: [Нал. | Безнал | Нал. | Безнал]
+      let row1 = `
+        <tr class="bg-slate-100 text-slate-900 border-b border-slate-300">
+          <th rowspan="3" class="py-1 px-1 border-r border-slate-300 font-extrabold w-8">№</th>
+          <th rowspan="3" class="py-1 px-2 border-r border-slate-300 font-extrabold text-left min-w-[165px]">
+            <span data-editable="true" data-key="th_route">${escapeHtml(appState.texts.th_route)}</span>
+          </th>
+          <th rowspan="3" class="py-1 px-1.5 border-r-2 border-slate-400 font-extrabold text-left min-w-[130px]">
+            <span data-editable="true" data-key="th_stops">${escapeHtml(appState.texts.th_stops)}</span>
+          </th>
+      `;
+
+      let row2 = `<tr class="bg-slate-50 text-slate-600 border-b border-slate-300 font-bold">`;
+
+      appState.tripHeaders.forEach((th, idx) => {
+        const isLastTrip = idx === tripCount - 1;
+        row1 += `
+          <th class="py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} font-extrabold bg-slate-100">
+            <span data-editable="true" data-th-idx="${idx}" data-th-field="title">${escapeHtml(th.title)}</span>
+          </th>
+        `;
+        row2 += `
+          <th rowspan="2" class="py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} text-[9px] leading-tight align-middle">
+            <span data-editable="true" data-th-idx="${idx}" data-th-field="sub">${escapeHtml(th.sub)}</span>
+          </th>
+        `;
+      });
+
+      row1 += `
+          <th colspan="4" class="py-0.5 px-1 font-extrabold bg-[#0b295c] text-white uppercase tracking-wider">
+            <span data-editable="true" data-key="tt_main">${escapeHtml(appState.texts.tt_main)}</span>
+          </th>
+          <th rowspan="3" class="edit-col ${isEditMode ? '' : 'hidden'} py-1 px-1 border-l border-slate-300 text-rose-600 w-7 no-print">×</th>
+        </tr>
+      `;
+
+      row2 += `
+          <th colspan="2" class="py-0.5 px-1 border-r border-slate-300 bg-sky-100 text-slate-900 font-extrabold">
+            <span data-editable="true" data-key="tt_child">${escapeHtml(appState.texts.tt_child)}</span>
+          </th>
+          <th colspan="2" class="py-0.5 px-1 bg-blue-100 text-blue-950 font-extrabold">
+            <span data-editable="true" data-key="tt_adult">${escapeHtml(appState.texts.tt_adult)}</span>
+          </th>
+        </tr>
+      `;
+
+      const row3 = `
+        <tr class="bg-slate-50 text-slate-700 border-b-2 border-slate-400 font-bold">
+          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-sky-50/70" data-editable="true" data-key="tt_cc">${escapeHtml(appState.texts.tt_cc)}</th>
+          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-sky-50/70" data-editable="true" data-key="tt_cb">${escapeHtml(appState.texts.tt_cb)}</th>
+          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-blue-50/70" data-editable="true" data-key="tt_ac">${escapeHtml(appState.texts.tt_ac)}</th>
+          <th class="py-0.5 px-1 text-[9.5px] bg-blue-50/70" data-editable="true" data-key="tt_ab">${escapeHtml(appState.texts.tt_ab)}</th>
+        </tr>
+      `;
+
+      thead.innerHTML = row1 + row2 + row3;
+
+      // Строки маршрутов (по 2 строки на каждый маршрут с rowspan="2" для №, Остановок и Тарифов)
+      tbody.innerHTML = '';
+
+      appState.routes.forEach((item, idx) => {
+        const trOut = document.createElement('tr');
+        trOut.className = 'outbound-row font-bold text-slate-950 transition-colors';
+
+        let outHtml = `
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="num" class="py-0.5 px-1 border-r border-b-2 border-slate-400 bg-slate-50 font-black text-slate-900 align-middle">
+            ${escapeHtml(item.num)}
+          </td>
+          <td data-editable="true" data-route-idx="${idx}" data-field="outRoute" class="py-0.5 px-2 border-r border-b border-slate-300 text-left font-extrabold text-slate-950 whitespace-nowrap">
+            ${escapeHtml(item.outRoute)}
+          </td>
+          <td rowspan="2" class="py-0.5 px-1.5 border-r-2 border-b-2 border-slate-400 bg-white text-left align-middle whitespace-nowrap">
+            <div class="text-[10px] text-slate-500 font-semibold leading-tight">
+              <span data-editable="true" data-route-idx="${idx}" data-field="startStop">${escapeHtml(item.startStop)}</span> →
+            </div>
+            <div data-editable="true" data-route-idx="${idx}" data-field="endStop" class="font-extrabold text-blue-950 leading-tight">
+              ${escapeHtml(item.endStop)}
+            </div>
+          </td>
+        `;
+
+        for (let i = 0; i < tripCount; i++) {
+          const val = item.outTimes[i] ?? '—';
+          const isDash = val === '—' || val === '';
+          const isLastTrip = i === tripCount - 1;
+          outHtml += `
+            <td data-editable="true" data-route-idx="${idx}" data-field="outTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} border-b border-b-slate-300 font-extrabold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-400 font-normal' : 'text-slate-950'}">
+              ${escapeHtml(val)}
+            </td>
+          `;
+        }
+
+        // Объединенные по высоте (rowspan="2") ячейки тарифа
+        outHtml += `
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+            ${escapeHtml(item.cCash)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCard" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+            ${escapeHtml(item.cCard)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+            ${escapeHtml(item.aCash)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCard" class="py-0.5 px-1 border-b-2 border-b-slate-400 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+            ${escapeHtml(item.aCard)}
+          </td>
+          <td rowspan="2" class="edit-col ${isEditMode ? '' : 'hidden'} py-0.5 px-1 border-l border-b-2 border-b-slate-400 border-l-slate-300 bg-white align-middle no-print">
+            <button onclick="deleteRouteRow(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition" title="Удалить маршрут">×</button>
+          </td>
+        `;
+        trOut.innerHTML = outHtml;
+
+        // Нижняя строка (обратное направление в Актау)
+        const trIn = document.createElement('tr');
+        trIn.className = 'inbound-row font-semibold text-slate-800 border-b-2 border-slate-400 transition-colors';
+
+        let inHtml = `
+          <td data-editable="true" data-route-idx="${idx}" data-field="inRoute" class="py-0.5 px-2 border-r border-slate-300 text-left font-bold text-slate-800 whitespace-nowrap">
+            ${escapeHtml(item.inRoute)}
+          </td>
+        `;
+
+        for (let i = 0; i < tripCount; i++) {
+          const val = item.inTimes[i] ?? '—';
+          const isDash = val === '—' || val === '';
+          const isLastTrip = i === tripCount - 1;
+          inHtml += `
+            <td data-editable="true" data-route-idx="${idx}" data-field="inTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} font-bold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-300 font-normal' : 'text-slate-900'}">
+              ${escapeHtml(val)}
+            </td>
+          `;
+        }
+        trIn.innerHTML = inHtml;
+
+        tbody.appendChild(trOut);
+        tbody.appendChild(trIn);
+      });
+
+      applyEditModeToElements();
+    }
+
+    function applyEditModeToElements() {
+      document.querySelectorAll('[data-editable="true"]').forEach(el => {
+        el.contentEditable = isEditMode ? 'true' : 'false';
+      });
+      document.querySelectorAll('.edit-col').forEach(col => {
+        col.classList.toggle('hidden', !isEditMode);
+      });
+      document.querySelectorAll('.edit-only-btn').forEach(btn => {
+        if (isEditMode) {
+          btn.classList.remove('hidden');
+          btn.classList.add('inline-flex');
+        } else {
+          btn.classList.add('hidden');
+          btn.classList.remove('inline-flex');
+        }
+      });
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const btn = document.getElementById('toggle-edit-btn');
+      const btnText = document.getElementById('edit-btn-text');
+
+      if (isEditMode) {
+        document.body.classList.add('edit-mode');
+        btn.classList.remove('bg-amber-400', 'hover:bg-amber-300');
+        btn.classList.add('bg-emerald-400', 'hover:bg-emerald-300');
+        btnText.textContent = 'Готово (Сохранить)';
+        showToast('Режим правки включен — кликните по любому тексту, времени или тарифу', 'info');
+      } else {
+        document.body.classList.remove('edit-mode');
+        btn.classList.remove('bg-emerald-400', 'hover:bg-emerald-300');
+        btn.classList.add('bg-amber-400', 'hover:bg-amber-300');
+        btnText.textContent = 'Редактировать тексты';
+        saveState(true);
+      }
+      applyEditModeToElements();
+    }
+
+    // Делегирование ввода текста
+    document.addEventListener('input', (e) => {
+      const target = e.target;
+      if (!target || target.getAttribute('data-editable') !== 'true') return;
+
+      const textKey = target.getAttribute('data-key');
+      if (textKey) {
+        appState.texts[textKey] = target.innerHTML;
+        saveState(false);
+        return;
+      }
+
+      const thIdx = target.getAttribute('data-th-idx');
+      if (thIdx !== null) {
+        const idx = parseInt(thIdx, 10);
+        const field = target.getAttribute('data-th-field');
+        appState.tripHeaders[idx][field] = target.textContent.trim();
+        saveState(false);
+        return;
+      }
+
+      const routeIdx = target.getAttribute('data-route-idx');
+      if (routeIdx !== null) {
+        const idx = parseInt(routeIdx, 10);
+        const field = target.getAttribute('data-field');
+        if (field === 'outTimes' || field === 'inTimes') {
+          const tIdx = parseInt(target.getAttribute('data-time-idx'), 10);
+          appState.routes[idx][field][tIdx] = target.textContent.trim();
+        } else {
+          appState.routes[idx][field] = target.textContent.trim();
+        }
+        saveState(false);
+      }
+    });
+
+    // Открытие/закрытие выдвижной панели управления
+    document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
+      isDrawerOpen = !isDrawerOpen;
+      const drawer = document.getElementById('toolbar-drawer');
+      const label = document.getElementById('drawer-toggle-label');
+      if (isDrawerOpen) {
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        label.textContent = 'Скрыть';
+      } else {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        label.textContent = 'Управление';
+      }
+    });
+
+    // Добавление/удаление маршрутов и столбцов рейсов
+    document.getElementById('add-schedule-btn').addEventListener('click', () => {
+      const len = appState.tripHeaders.length;
+      const defaultTimesOut = Array.from({ length: len }, (_, i) => i === 0 ? '8:00' : (i === 1 ? '14:00' : '—'));
+      const defaultTimesIn = Array.from({ length: len }, (_, i) => i === 0 ? '10:00' : (i === 1 ? '16:00' : '—'));
+
+      appState.routes.push({
+        num: String(appState.routes.length + 1),
+        outRoute: 'Актау - Новый маршрут',
+        inRoute: 'Новый маршрут - Актау',
+        startStop: 'Сары базар',
+        endStop: 'Новый пункт',
+        outTimes: defaultTimesOut,
+        inTimes: defaultTimesIn,
+        cCash: '300',
+        cCard: '300',
+        aCash: '600',
+        aCard: '600'
+      });
+      renderUnifiedTable();
+      saveState(false);
+      showToast('Новый маршрут и тарифы добавлены', 'success');
+    });
+
+    document.getElementById('add-trip-col-btn').addEventListener('click', () => {
+      const nextNum = appState.tripHeaders.length + 1;
+      if (nextNum > 12) {
+        showToast('Максимум 12 столбцов рейсов', 'error');
+        return;
+      }
+      appState.tripHeaders.push({ title: `${nextNum} - рейс`, sub: 'Отправление / Жөнелту' });
+      appState.routes.forEach(row => {
+        row.outTimes.push('—');
+        row.inTimes.push('—');
+      });
+      renderUnifiedTable();
+      saveState(false);
+      showToast(`Добавлен ${nextNum}-й рейс`, 'success');
+    });
+
+    document.getElementById('remove-trip-col-btn').addEventListener('click', () => {
+      if (appState.tripHeaders.length <= 1) {
+        showToast('Должен остаться хотя бы 1 столбец рейса', 'error');
+        return;
+      }
+      appState.tripHeaders.pop();
+      appState.routes.forEach(row => {
+        row.outTimes.pop();
+        row.inTimes.pop();
+      });
+      renderUnifiedTable();
+      saveState(false);
+      showToast('Последний столбец рейса удален', 'info');
+    });
+
+    window.deleteRouteRow = function(idx) {
+      appState.routes.splice(idx, 1);
+      renderUnifiedTable();
+      saveState(false);
+      showToast('Маршрут удален', 'info');
+    };
+
+    // Загрузка логотипа в base64
+    document.getElementById('logo-upload-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        appState.logoDataUrl = ev.target.result;
+        renderTextsAndLogo();
+        saveState(true);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Экспорт в готовый HTML-файл с сохранением всех правок и логотипа
+    document.getElementById('export-html-btn').addEventListener('click', () => {
+      if (isEditMode) toggleEditMode();
+
+      const serialized = JSON.stringify(appState);
+      let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      fullHtml = fullHtml.replace(
+        /let appState = loadState\(\);/,
+        `const EXPORTED_STATE = ${serialized};\n    let appState = EXPORTED_STATE;`
+      );
+
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Caspian_Trans_Corporation_Unified_Board.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Готовый HTML-файл скачан!', 'success');
+    });
+
+    // Кнопки действий
+    document.getElementById('toggle-edit-btn').addEventListener('click', toggleEditMode);
+    document.getElementById('print-btn').addEventListener('click', () => {
+      if (isEditMode) toggleEditMode();
+      showToast('В окне печати выберите принтер или «Сохранить как PDF» (галочка «Фон»)', 'info');
+      setTimeout(() => window.print(), 350);
+    });
+    document.getElementById('fullscreen-btn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => showToast('Нажмите F11 для полноэкранного режима', 'info'));
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    // Сброс
+    const confirmModal = document.getElementById('confirm-modal');
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    });
+    document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    });
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      renderTextsAndLogo();
+      renderUnifiedTable();
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      showToast('Исходные данные восстановлены', 'info');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTextsAndLogo();
+      renderUnifiedTable();
+    });
+  </script>
+</body>
+</html>
