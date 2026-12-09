@@ -24,7 +24,6 @@
       overflow: hidden;
     }
 
-    /* На узких мобильных устройствах разрешаем вертикальный скролл для читаемости */
     @media (max-width: 1023px) {
       html, body {
         height: auto;
@@ -48,6 +47,14 @@
       color: #0f172a !important;
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
       border-radius: 3px;
+    }
+
+    /* Смена логотипа доступна только в режиме администратора */
+    body.admin-unlocked #logo-box {
+      cursor: pointer;
+    }
+    body.admin-unlocked #logo-box:hover #logo-hover-hint {
+      opacity: 1;
     }
 
     /* Выделение прямых рейсов из Актау золотисто-желтым */
@@ -95,6 +102,9 @@
       .no-print {
         display: none !important;
       }
+      .print-only-hide {
+        display: none !important;
+      }
       #app-shell {
         height: 100vh !important;
         padding: 0 !important;
@@ -112,12 +122,80 @@
         color: #ffffff !important;
       }
     }
+
+    /* Анимация звукового оповещения "Скоро отправка" */
+    @keyframes chimePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); }
+      50% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+    }
+    .chime-alert-active {
+      animation: chimePulse 1.5s infinite;
+    }
+    .upcoming-departure-cell {
+      background-color: #dcfce7 !important;
+      color: #14532d !important;
+      outline: 2px solid #16a34a;
+      outline-offset: -2px;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-blue-600 selection:text-white">
 
   <!-- Уведомления (Toast) -->
   <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none no-print"></div>
+
+  <!-- Модальное окно входа администратора (по ПИН-коду) -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 no-print">
+    <form id="admin-login-form" class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-lg">🔐</span>
+        <h3 class="text-base font-bold text-slate-900">Доступ администратора</h3>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        Введите ПИН-код для открытия панели управления и редактирования расписания.
+      </p>
+      <input
+        type="password"
+        id="admin-pin-input"
+        placeholder="Введите ПИН-код"
+        autocomplete="off"
+        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center tracking-widest focus:outline-none focus:border-blue-600 mb-3"
+      />
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-login-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Отмена
+        </button>
+        <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition">
+          Войти
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Модальное окно смены ПИН-кода -->
+  <div id="pin-change-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 no-print">
+    <form id="pin-change-form" class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900 mb-2">Сменить ПИН-код</h3>
+      <p class="text-xs text-slate-600 mb-3">
+        Новый ПИН-код сохранится в скачанном HTML-файле.
+      </p>
+      <input
+        type="text"
+        id="new-pin-input"
+        placeholder="Новый ПИН-код"
+        maxlength="12"
+        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center tracking-widest focus:outline-none focus:border-blue-600 mb-3"
+      />
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-pin-change-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Отмена
+        </button>
+        <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+          Сохранить ПИН
+        </button>
+      </div>
+    </form>
+  </div>
 
   <!-- Модальное окно подтверждения сброса -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
@@ -137,10 +215,10 @@
     </div>
   </div>
 
-  <!-- Плавающая компактная панель управления (не занимает место в потоке страницы) -->
-  <div id="floating-controls" class="fixed top-2 right-2 z-40 flex items-center gap-1.5 no-print">
+  <!-- Плавающая компактная панель управления (ПОЛНОСТЬЮ СКРЫТА ДЛЯ ОБЫЧНЫХ ПОЛЬЗОВАТЕЛЕЙ) -->
+  <div id="floating-controls" class="fixed top-2 right-2 z-40 hidden items-center gap-1.5 no-print">
     <!-- Выдвижная панель кнопок -->
-    <div id="toolbar-drawer" class="hidden items-center flex-wrap gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-2.5 py-1.5 rounded-xl shadow-2xl border border-slate-700">
+    <div id="toolbar-drawer" class="flex items-center flex-wrap gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-2.5 py-1.5 rounded-xl shadow-2xl border border-slate-700">
       <button id="toggle-edit-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
         <span>✏️</span>
         <span id="edit-btn-text">Редактировать тексты</span>
@@ -151,42 +229,45 @@
       </label>
 
       <button id="add-schedule-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition" title="Добавить новый маршрут (туда, обратно и тариф)">
-        + Добавить маршрут
+        + Маршрут
       </button>
 
-      <button id="add-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition" title="Добавить столбец рейса (7-й, 8-й и т.д.)">
-        + Столбец рейса
+      <button id="add-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition" title="Добавить столбец рейса">
+        + Рейс
       </button>
 
       <button id="remove-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-rose-400 hover:bg-rose-300 text-slate-950 transition" title="Удалить последний столбец рейса">
-        - Столбец рейса
+        - Рейс
+      </button>
+
+      <button id="test-chime-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-300 hover:bg-amber-200 text-slate-950 transition" title="Проверить сигнал «тин-дин-дин» и оповещение о ближайших рейсах">
+        <span>🔔 Сигнал</span>
       </button>
 
       <button id="print-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Отправить на принтер или сохранить в PDF">
         <span>🖨️ Печать / PDF</span>
       </button>
 
-      <button id="export-html-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition" title="Скачать готовый HTML-код со всеми изменениями">
+      <button id="export-html-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition" title="Скачать готовый HTML-код (без панели управления для посетителей)">
         <span>💾 Скачать HTML</span>
       </button>
 
-      <button id="fullscreen-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition" title="На весь экран (ТВ-панель)">
+      <button id="change-pin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-amber-300 transition" title="Сменить ПИН-код администратора">
+        <span>🔑 ПИН</span>
+      </button>
+
+      <button id="fullscreen-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition" title="На весь экран">
         <span>⛶</span>
       </button>
 
       <button id="reset-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white transition" title="Сбросить к исходным">
         <span>↺</span>
       </button>
-    </div>
 
-    <!-- Кнопка открытия/скрытия панели управления -->
-    <button id="toggle-drawer-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-bold shadow-lg border border-slate-600/80 backdrop-blur transition" title="Панель управления и редактирования">
-      <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-      <span id="drawer-toggle-label">Управление</span>
-    </button>
+      <button id="lock-admin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Выйти из режима администратора и скрыть панель">
+        <span>🔒 Выйти</span>
+      </button>
+    </div>
   </div>
 
   <!-- ОСНОВНОЙ ОДНОСТРАНИЧНЫЙ КОНТЕЙНЕР (100vh) -->
@@ -194,12 +275,11 @@
 
     <!-- КОМПАКТНАЯ ШАПКА (~70px) -->
     <header class="header-banner shrink-0 relative overflow-hidden rounded-xl bg-gradient-to-r from-[#071938] via-[#0d2d62] to-[#082047] text-white shadow-md border border-blue-900/70 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 print-flat">
-      <!-- Декоративный блик -->
       <div class="absolute right-1/4 -top-12 w-64 h-32 rounded-full bg-sky-400/15 blur-2xl pointer-events-none"></div>
 
-      <!-- Слева: Логотип компании (клик для загрузки своего) -->
+      <!-- Слева: Логотип компании (для посетителей не кликабельный, для админа — смена логотипа) -->
       <div class="relative z-10 flex items-center gap-3 shrink-0">
-        <label for="logo-upload-input" title="Нажмите, чтобы загрузить свой логотип" class="group relative bg-white rounded-lg px-2 py-1 shadow border border-sky-300/50 flex items-center justify-center w-32 sm:w-40 h-12 sm:h-14 overflow-hidden cursor-pointer">
+        <div id="logo-box" class="group relative bg-white rounded-lg px-2 py-1 shadow border border-sky-300/50 flex items-center justify-center w-32 sm:w-40 h-12 sm:h-14 overflow-hidden select-none">
           <img id="custom-logo-img" src="" alt="Логотип Caspian Trans Corporation" class="hidden max-w-full max-h-full object-contain" />
           
           <!-- Фирменный векторный логотип автобуса Caspian Trans Corporation -->
@@ -239,10 +319,10 @@
             <text x="24" y="182" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="1.2" fill="#061c47">TRANS CORPORATION</text>
           </svg>
 
-          <div class="no-print absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center px-1">
+          <div id="logo-hover-hint" class="no-print absolute inset-0 bg-slate-900/75 opacity-0 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center px-1 pointer-events-none">
             Сменить логотип
           </div>
-        </label>
+        </div>
         <input type="file" id="logo-upload-input" accept="image/*" class="hidden" />
       </div>
 
@@ -261,7 +341,36 @@
           ГРАФИК ДВИЖЕНИЯ И ТАРИФЫ ПРИГОРОДНЫХ И МЕЖРАЙОННЫХ МАРШРУТОВ / ҚАЛА МАҢЫ ЖӘНЕ АУДАНАРАЛЫҚ БАҒЫТТАРДЫҢ ҚОЗҒАЛЫС КЕСТЕСІ МЕН ТАРИФТЕРІ
         </p>
       </div>
+
+      <!-- Справа: Живое время и температура г. Актау (скрывается при печати на бумагу) -->
+      <div class="relative z-10 shrink-0 flex items-center gap-2.5 bg-slate-950/60 border border-sky-400/30 rounded-xl px-3 py-1.5 print-only-hide">
+        <div class="text-right leading-tight">
+          <div id="live-clock" class="text-sm sm:text-base font-black tabular-nums text-amber-300">--:--:--</div>
+          <div id="live-date" class="text-[9px] sm:text-[10px] font-semibold text-slate-300 whitespace-nowrap">-- --- ----</div>
+        </div>
+        <div class="h-7 w-px bg-slate-700"></div>
+        <div id="aktau-weather-box" class="text-left leading-tight cursor-pointer" title="Нажмите для обновления погоды в Актау">
+          <div class="flex items-center gap-1">
+            <span id="weather-icon" class="text-sm">🌤️</span>
+            <span id="aktau-temp" class="text-sm sm:text-base font-black tabular-nums text-sky-300">+5°C</span>
+          </div>
+          <div id="aktau-weather-label" class="text-[9px] sm:text-[10px] font-semibold text-slate-300 whitespace-nowrap">Актау</div>
+        </div>
+      </div>
     </header>
+
+    <!-- БАННЕР ОПОВЕЩЕНИЯ О БЛИЖАЙШИХ РЕЙСАХ ("СКОРО ОТПРАВКА") -->
+    <div id="departure-alert-banner" class="shrink-0 print-only-hide rounded-xl px-3 py-1.5 bg-slate-900 text-white border border-amber-400/50 flex items-center justify-between gap-2 shadow transition-colors">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="alert-bell-icon" class="text-base shrink-0">📢</span>
+        <div id="departure-alert-text" class="text-[11px] sm:text-xs font-bold text-amber-200 truncate">
+          Ближайшие рейсы (в течение 15 мин): ожидаем отправления по расписанию
+        </div>
+      </div>
+      <button id="sound-toggle-btn" type="button" class="shrink-0 px-2.5 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition" title="Включить или выключить звук оповещения «тин-дин-дин»">
+        🔊 Звук ВКЛ
+      </button>
+    </div>
 
     <!-- ЕДИНАЯ ТАБЛИЦА НА ВСЮ ШИРИНУ СТРАНИЦЫ (100vh) -->
     <main class="flex-1 min-h-0 flex flex-col bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden print-flat">
@@ -286,12 +395,8 @@
       <!-- Контейнер единой таблицы -->
       <div class="flex-1 min-h-0 overflow-x-auto lg:overflow-hidden">
         <table class="board-table w-full h-full border-collapse text-center">
-          <thead id="unified-thead">
-            <!-- Заголовки генерируются динамически -->
-          </thead>
-          <tbody id="unified-tbody" class="divide-y divide-slate-300">
-            <!-- Строки маршрутов + тарифов генерируются из JS -->
-          </tbody>
+          <thead id="unified-thead"></thead>
+          <tbody id="unified-tbody" class="divide-y divide-slate-300"></tbody>
         </table>
       </div>
 
@@ -308,9 +413,12 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'caspian_trans_corp_unified_v3';
+    const STORAGE_KEY = 'caspian_trans_corp_unified_v4';
+    const ADMIN_SESSION_KEY = 'caspian_trans_admin_unlocked';
+    const AKTAU_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=43.6532&longitude=51.1975&current=temperature_2m,weather_code&timezone=Asia%2FAqtau';
 
     const DEFAULT_DATA = {
+      adminPin: '2026',
       logoDataUrl: null,
       texts: {
         company_name_kz: '«Caspian Trans Corporation» ЖШС',
@@ -449,7 +557,268 @@
 
     let appState = loadState();
     let isEditMode = false;
-    let isDrawerOpen = false;
+    let isAdminUnlocked = false;
+    let soundEnabled = true;
+    let announcedKeys = new Set();
+    let audioCtx = null;
+
+    // Воспроизведение сигнала "тин-дин-дин" как в аэропортах / вокзалах через Web Audio API
+    function playAirportChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        // Мелодия "тин - дин - дин" (высокий звонкий тон -> средний -> чистый аккорд)
+        const notes = [
+          { freq: 1046.50, delay: 0.00, duration: 0.28 }, // C6 ("тин")
+          { freq: 880.00,  delay: 0.24, duration: 0.28 }, // A5 ("дин")
+          { freq: 1174.66, delay: 0.48, duration: 0.45 }  // D6 ("дин")
+        ];
+
+        const now = audioCtx.currentTime;
+        notes.forEach(note => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(note.freq, now + note.delay);
+
+          gain.gain.setValueAtTime(0.0001, now + note.delay);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + note.delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.delay + note.duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + note.delay);
+          osc.stop(now + note.delay + note.duration + 0.03);
+        });
+      } catch (e) {
+        console.warn('Звуковой сигнал недоступен:', e);
+      }
+    }
+
+    // Обновление живого времени и даты (часовой пояс Актау / Asia/Aqtau)
+    function updateLiveClock() {
+      const clockEl = document.getElementById('live-clock');
+      const dateEl = document.getElementById('live-date');
+      if (!clockEl || !dateEl) return;
+
+      const now = new Date();
+      try {
+        clockEl.textContent = now.toLocaleTimeString('ru-RU', {
+          timeZone: 'Asia/Aqtau',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        dateEl.textContent = now.toLocaleDateString('ru-RU', {
+          timeZone: 'Asia/Aqtau',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
+      } catch (e) {
+        clockEl.textContent = now.toTimeString().slice(0, 8);
+        dateEl.textContent = now.toLocaleDateString('ru-RU');
+      }
+    }
+
+    // Получение текущей температуры в г. Актау в реальном времени
+    function getWeatherEmoji(code) {
+      if (code === 0) return '☀️';
+      if (code >= 1 && code <= 3) return '⛅';
+      if (code >= 45 && code <= 48) return '🌫️';
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return '🌧️';
+      if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return '❄️';
+      if (code >= 95) return '⛈️';
+      return '🌡️';
+    }
+
+    async function fetchAktauWeather() {
+      const tempEl = document.getElementById('aktau-temp');
+      const iconEl = document.getElementById('weather-icon');
+      const labelEl = document.getElementById('aktau-weather-label');
+      if (!tempEl || !iconEl || !labelEl) return;
+
+      try {
+        const res = await fetch(AKTAU_WEATHER_URL);
+        if (!res.ok) throw new Error('Weather response error');
+        const data = await res.json();
+        if (data && data.current && typeof data.current.temperature_2m === 'number') {
+          const temp = Math.round(data.current.temperature_2m);
+          const sign = temp > 0 ? '+' : '';
+          tempEl.textContent = `${sign}${temp}°C`;
+          iconEl.textContent = getWeatherEmoji(data.current.weather_code);
+          labelEl.textContent = 'Актау • онлайн';
+        }
+      } catch (e) {
+        labelEl.textContent = 'Актау';
+      }
+    }
+
+    // Парсинг времени отправления (например "7:00", "17:10", "СБ, ВС 7:00")
+    function parseDepartureMinutes(timeStr, dayOfWeek) {
+      if (!timeStr) return null;
+      const clean = String(timeStr).trim();
+      if (!clean || clean === '—' || clean === '-') return null;
+
+      // Проверка пометки выходных "СБ, ВС"
+      if (/сб/i.test(clean) && /вс/i.test(clean)) {
+        if (dayOfWeek !== 0 && dayOfWeek !== 6) return null;
+      }
+
+      const match = clean.match(/(\d{1,2}):(\d{2})/);
+      if (!match) return null;
+      const hours = parseInt(match[1], 10);
+      const mins = parseInt(match[2], 10);
+      if (hours < 0 || hours > 23 || mins < 0 || mins > 59) return null;
+      return hours * 60 + mins;
+    }
+
+    // Проверка ближайших рейсов (до которых осталось от 0 до 15 минут)
+    function checkUpcomingDepartures(forceTestBanner = false) {
+      const banner = document.getElementById('departure-alert-banner');
+      const alertText = document.getElementById('departure-alert-text');
+      const bellIcon = document.getElementById('alert-bell-icon');
+      if (!banner || !alertText) return;
+
+      // Сбрасываем старую подсветку ячеек ближайших рейсов
+      document.querySelectorAll('.upcoming-departure-cell').forEach(cell => {
+        cell.classList.remove('upcoming-departure-cell');
+      });
+
+      const now = new Date();
+      let currentMinutes = now.getHours() * 60 + now.getMinutes();
+      let dayOfWeek = now.getDay();
+
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Aqtau',
+          hour: '2-digit',
+          minute: '2-digit',
+          weekday: 'short',
+          hour12: false
+        }).formatToParts(now);
+        const h = parseInt(parts.find(p => p.type === 'hour')?.value ?? now.getHours(), 10);
+        const m = parseInt(parts.find(p => p.type === 'minute')?.value ?? now.getMinutes(), 10);
+        const wd = parts.find(p => p.type === 'weekday')?.value || '';
+        currentMinutes = h * 60 + m;
+        if (wd.startsWith('Sun')) dayOfWeek = 0;
+        else if (wd.startsWith('Mon')) dayOfWeek = 1;
+        else if (wd.startsWith('Tue')) dayOfWeek = 2;
+        else if (wd.startsWith('Wed')) dayOfWeek = 3;
+        else if (wd.startsWith('Thu')) dayOfWeek = 4;
+        else if (wd.startsWith('Fri')) dayOfWeek = 5;
+        else if (wd.startsWith('Sat')) dayOfWeek = 6;
+      } catch (e) {}
+
+      const upcoming = [];
+      const newlyTriggeredKeys = [];
+
+      appState.routes.forEach((route, rIdx) => {
+        (route.outTimes || []).forEach((tStr, tIdx) => {
+          const depMins = parseDepartureMinutes(tStr, dayOfWeek);
+          if (depMins === null) return;
+          const diff = depMins - currentMinutes;
+          if (diff >= 0 && diff <= 15) {
+            upcoming.push({
+              routeName: route.outRoute,
+              timeStr: tStr.trim(),
+              diff,
+              key: `out-${rIdx}-${tIdx}-${depMins}`
+            });
+            const cell = document.querySelector(`td[data-route-idx="${rIdx}"][data-field="outTimes"][data-time-idx="${tIdx}"]`);
+            if (cell) cell.classList.add('upcoming-departure-cell');
+          }
+        });
+
+        (route.inTimes || []).forEach((tStr, tIdx) => {
+          const depMins = parseDepartureMinutes(tStr, dayOfWeek);
+          if (depMins === null) return;
+          const diff = depMins - currentMinutes;
+          if (diff >= 0 && diff <= 15) {
+            upcoming.push({
+              routeName: route.inRoute,
+              timeStr: tStr.trim(),
+              diff,
+              key: `in-${rIdx}-${tIdx}-${depMins}`
+            });
+            const cell = document.querySelector(`td[data-route-idx="${rIdx}"][data-field="inTimes"][data-time-idx="${tIdx}"]`);
+            if (cell) cell.classList.add('upcoming-departure-cell');
+          }
+        });
+      });
+
+      upcoming.sort((a, b) => a.diff - b.diff);
+
+      upcoming.forEach(item => {
+        if (!announcedKeys.has(item.key)) {
+          announcedKeys.add(item.key);
+          newlyTriggeredKeys.push(item.key);
+        }
+      });
+
+      if (upcoming.length > 0) {
+        banner.classList.remove('bg-slate-900', 'border-amber-400/50');
+        banner.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-600', 'chime-alert-active');
+        alertText.classList.remove('text-amber-200');
+        alertText.classList.add('text-slate-950');
+        if (bellIcon) bellIcon.textContent = '🔔';
+
+        const listText = upcoming
+          .slice(0, 4)
+          .map(u => `${u.routeName} (${u.timeStr}${u.diff === 0 ? ', сейчас' : `, через ${u.diff} мин`})`)
+          .join(' • ');
+
+        alertText.textContent = `Тин-дин-дин! Скоро отправка — ближайшие рейсы: ${listText}`;
+
+        if (newlyTriggeredKeys.length > 0 || forceTestBanner) {
+          playAirportChime();
+          showToast(`🔔 Тин-дин-дин! Скоро отправка: ${upcoming[0].routeName} в ${upcoming[0].timeStr}`, 'info');
+        }
+      } else {
+        banner.classList.remove('bg-amber-400', 'text-slate-950', 'border-amber-600', 'chime-alert-active');
+        banner.classList.add('bg-slate-900', 'text-white', 'border-amber-400/50');
+        alertText.classList.remove('text-slate-950');
+        alertText.classList.add('text-amber-200');
+        if (bellIcon) bellIcon.textContent = '📢';
+
+        // Находим самый ближайший следующий рейс сегодня для информационной строки
+        let nextNearest = null;
+        appState.routes.forEach(route => {
+          [...(route.outTimes || []), ...(route.inTimes || [])].forEach(tStr => {
+            const depMins = parseDepartureMinutes(tStr, dayOfWeek);
+            if (depMins !== null && depMins > currentMinutes) {
+              const diff = depMins - currentMinutes;
+              if (!nextNearest || diff < nextNearest.diff) {
+                nextNearest = { name: route.outRoute, time: tStr.trim(), diff };
+              }
+            }
+          });
+        });
+
+        if (forceTestBanner) {
+          banner.classList.remove('bg-slate-900', 'border-amber-400/50');
+          banner.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-600', 'chime-alert-active');
+          alertText.classList.remove('text-amber-200');
+          alertText.classList.add('text-slate-950');
+          alertText.textContent = '🔔 Тин-дин-дин! Проверка оповещения: скоро отправка ближайших рейсов!';
+          playAirportChime();
+          setTimeout(() => checkUpcomingDepartures(false), 5000);
+        } else if (nextNearest) {
+          alertText.textContent = `Оповещение рейсов (за 15 мин): следующий рейс «${nextNearest.name}» в ${nextNearest.time} (через ${nextNearest.diff} мин)`;
+        } else {
+          alertText.textContent = 'Оповещение рейсов (за 15 мин): на сегодня активных ожиданий нет';
+        }
+      }
+    }
 
     function loadState() {
       try {
@@ -457,6 +826,7 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
+            adminPin: parsed.adminPin || DEFAULT_DATA.adminPin,
             logoDataUrl: parsed.logoDataUrl || null,
             texts: { ...DEFAULT_DATA.texts, ...(parsed.texts || {}) },
             tripHeaders: Array.isArray(parsed.tripHeaders) && parsed.tripHeaders.length > 0
@@ -472,6 +842,7 @@
     }
 
     function saveState(notify = false) {
+      if (!isAdminUnlocked) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         if (notify) showToast('Изменения сохранены!', 'success');
@@ -507,6 +878,43 @@
         .replace(/"/g, '&quot;');
     }
 
+    // Управление правами администратора
+    function unlockAdminMode(silent = false) {
+      isAdminUnlocked = true;
+      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+      document.body.classList.add('admin-unlocked');
+      const controls = document.getElementById('floating-controls');
+      controls.classList.remove('hidden');
+      controls.classList.add('flex');
+      if (!silent) showToast('Режим администратора открыт', 'success');
+    }
+
+    function lockAdminMode() {
+      if (isEditMode) toggleEditMode();
+      isAdminUnlocked = false;
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      document.body.classList.remove('admin-unlocked');
+      const controls = document.getElementById('floating-controls');
+      controls.classList.add('hidden');
+      controls.classList.remove('flex');
+      // Убираем ?admin из адресной строки без перезагрузки
+      if (window.location.search.includes('admin')) {
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+      showToast('Панель управления скрыта', 'info');
+    }
+
+    function openAdminLoginModal() {
+      if (isAdminUnlocked) return;
+      const modal = document.getElementById('admin-login-modal');
+      const input = document.getElementById('admin-pin-input');
+      input.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    }
+
     function renderTextsAndLogo() {
       document.querySelectorAll('[data-editable="true"][data-key]').forEach(el => {
         const key = el.getAttribute('data-key');
@@ -532,10 +940,6 @@
       const tbody = document.getElementById('unified-tbody');
       const tripCount = appState.tripHeaders.length;
 
-      // 3-уровневая шапка единой таблицы:
-      // 1-й уровень: № | Маршрут / Бағыт | Остановки / Аялдамалар | [1..N рейсы] | Тариф (₸) [colspan=4] | ×
-      // 2-й уровень: [Отправление / Жөнелту для каждого рейса] | Детский / Балалар [colspan=2] | Взрослый / Ересек [colspan=2]
-      // 3-й уровень: [Нал. | Безнал | Нал. | Безнал]
       let row1 = `
         <tr class="bg-slate-100 text-slate-900 border-b border-slate-300">
           <th rowspan="3" class="py-1 px-1 border-r border-slate-300 font-extrabold w-8">№</th>
@@ -591,8 +995,6 @@
       `;
 
       thead.innerHTML = row1 + row2 + row3;
-
-      // Строки маршрутов (по 2 строки на каждый маршрут с rowspan="2" для №, Остановок и Тарифов)
       tbody.innerHTML = '';
 
       appState.routes.forEach((item, idx) => {
@@ -622,69 +1024,71 @@
           const isLastTrip = i === tripCount - 1;
           outHtml += `
             <td data-editable="true" data-route-idx="${idx}" data-field="outTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} border-b border-b-slate-300 font-extrabold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-400 font-normal' : 'text-slate-950'}">
-              ${escapeHtml(val)}
-            </td>
-          `;
-        }
-
-        // Объединенные по высоте (rowspan="2") ячейки тарифа
-        outHtml += `
-          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
-            ${escapeHtml(item.cCash)}
-          </td>
-          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCard" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
-            ${escapeHtml(item.cCard)}
-          </td>
-          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
-            ${escapeHtml(item.aCash)}
-          </td>
-          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCard" class="py-0.5 px-1 border-b-2 border-b-slate-400 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
-            ${escapeHtml(item.aCard)}
-          </td>
-          <td rowspan="2" class="edit-col ${isEditMode ? '' : 'hidden'} py-0.5 px-1 border-l border-b-2 border-b-slate-400 border-l-slate-300 bg-white align-middle no-print">
-            <button onclick="deleteRouteRow(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition" title="Удалить маршрут">×</button>
+            ${escapeHtml(val)}
           </td>
         `;
-        trOut.innerHTML = outHtml;
+      }
 
-        // Нижняя строка (обратное направление в Актау)
-        const trIn = document.createElement('tr');
-        trIn.className = 'inbound-row font-semibold text-slate-800 border-b-2 border-slate-400 transition-colors';
+      outHtml += `
+        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+          ${escapeHtml(item.cCash)}
+        </td>
+        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCard" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+          ${escapeHtml(item.cCard)}
+        </td>
+        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+          ${escapeHtml(item.aCash)}
+        </td>
+        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCard" class="py-0.5 px-1 border-b-2 border-b-slate-400 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+          ${escapeHtml(item.aCard)}
+        </td>
+        <td rowspan="2" class="edit-col ${isEditMode ? '' : 'hidden'} py-0.5 px-1 border-l border-b-2 border-b-slate-400 border-l-slate-300 bg-white align-middle no-print">
+          <button onclick="deleteRouteRow(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition" title="Удалить маршрут">×</button>
+        </td>
+      `;
+      trOut.innerHTML = outHtml;
 
-        let inHtml = `
-          <td data-editable="true" data-route-idx="${idx}" data-field="inRoute" class="py-0.5 px-2 border-r border-slate-300 text-left font-bold text-slate-800 whitespace-nowrap">
-            ${escapeHtml(item.inRoute)}
+      const trIn = document.createElement('tr');
+      trIn.className = 'inbound-row font-semibold text-slate-800 border-b-2 border-slate-400 transition-colors';
+
+      let inHtml = `
+        <td data-editable="true" data-route-idx="${idx}" data-field="inRoute" class="py-0.5 px-2 border-r border-slate-300 text-left font-bold text-slate-800 whitespace-nowrap">
+          ${escapeHtml(item.inRoute)}
+        </td>
+      `;
+
+      for (let i = 0; i < tripCount; i++) {
+        const rawVal = item.inTimes[i] ?? '—';
+        // Очищаем возможные случайные текстовые приписки после времени (например, "13:00оррп")
+        const val = String(rawVal).replace(/(\d{1,2}:\d{2})[^\d\s:—-]+/g, '$1').trim() || '—';
+        const isDash = val === '—' || val === '';
+        const isLastTrip = i === tripCount - 1;
+        inHtml += `
+          <td data-editable="true" data-route-idx="${idx}" data-field="inTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} font-bold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-300 font-normal' : 'text-slate-900'}">
+            ${escapeHtml(val)}
           </td>
         `;
-
-        for (let i = 0; i < tripCount; i++) {
-          const val = item.inTimes[i] ?? '—';
-          const isDash = val === '—' || val === '';
-          const isLastTrip = i === tripCount - 1;
-          inHtml += `
-            <td data-editable="true" data-route-idx="${idx}" data-field="inTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} font-bold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-300 font-normal' : 'text-slate-900'}">
-              ${escapeHtml(val)}
-            </td>
-          `;
-        }
-        trIn.innerHTML = inHtml;
+      }
+      trIn.innerHTML = inHtml;
 
         tbody.appendChild(trOut);
         tbody.appendChild(trIn);
       });
 
       applyEditModeToElements();
+      checkUpcomingDepartures(false);
     }
 
     function applyEditModeToElements() {
+      const canEdit = isAdminUnlocked && isEditMode;
       document.querySelectorAll('[data-editable="true"]').forEach(el => {
-        el.contentEditable = isEditMode ? 'true' : 'false';
+        el.contentEditable = canEdit ? 'true' : 'false';
       });
       document.querySelectorAll('.edit-col').forEach(col => {
-        col.classList.toggle('hidden', !isEditMode);
+        col.classList.toggle('hidden', !canEdit);
       });
       document.querySelectorAll('.edit-only-btn').forEach(btn => {
-        if (isEditMode) {
+        if (canEdit) {
           btn.classList.remove('hidden');
           btn.classList.add('inline-flex');
         } else {
@@ -695,6 +1099,7 @@
     }
 
     function toggleEditMode() {
+      if (!isAdminUnlocked) return;
       isEditMode = !isEditMode;
       const btn = document.getElementById('toggle-edit-btn');
       const btnText = document.getElementById('edit-btn-text');
@@ -715,8 +1120,9 @@
       applyEditModeToElements();
     }
 
-    // Делегирование ввода текста
+    // Делегирование ввода текста (работает только если администратор разблокирован)
     document.addEventListener('input', (e) => {
+      if (!isAdminUnlocked || !isEditMode) return;
       const target = e.target;
       if (!target || target.getAttribute('data-editable') !== 'true') return;
 
@@ -750,24 +1156,86 @@
       }
     });
 
-    // Открытие/закрытие выдвижной панели управления
-    document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
-      isDrawerOpen = !isDrawerOpen;
-      const drawer = document.getElementById('toolbar-drawer');
-      const label = document.getElementById('drawer-toggle-label');
-      if (isDrawerOpen) {
-        drawer.classList.remove('hidden');
-        drawer.classList.add('flex');
-        label.textContent = 'Скрыть';
+    // Вход администратора: форма ПИН-кода
+    document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = document.getElementById('admin-pin-input').value.trim();
+      if (entered === String(appState.adminPin)) {
+        document.getElementById('admin-login-modal').classList.add('hidden');
+        document.getElementById('admin-login-modal').classList.remove('flex');
+        unlockAdminMode(false);
       } else {
-        drawer.classList.add('hidden');
-        drawer.classList.remove('flex');
-        label.textContent = 'Управление';
+        showToast('Неверный ПИН-код', 'error');
+        document.getElementById('admin-pin-input').value = '';
+        document.getElementById('admin-pin-input').focus();
+      }
+    });
+
+    document.getElementById('cancel-login-btn').addEventListener('click', () => {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('flex');
+    });
+
+    // Смена ПИН-кода
+    document.getElementById('change-pin-btn').addEventListener('click', () => {
+      const modal = document.getElementById('pin-change-modal');
+      const input = document.getElementById('new-pin-input');
+      input.value = appState.adminPin;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    });
+
+    document.getElementById('cancel-pin-change-btn').addEventListener('click', () => {
+      document.getElementById('pin-change-modal').classList.add('hidden');
+      document.getElementById('pin-change-modal').classList.remove('flex');
+    });
+
+    document.getElementById('pin-change-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newPin = document.getElementById('new-pin-input').value.trim();
+      if (newPin.length < 4) {
+        showToast('ПИН-код должен быть не короче 4 символов', 'error');
+        return;
+      }
+      appState.adminPin = newPin;
+      saveState(false);
+      document.getElementById('pin-change-modal').classList.add('hidden');
+      document.getElementById('pin-change-modal').classList.remove('flex');
+      showToast('ПИН-код обновлен! Не забудьте скачать обновленный HTML', 'success');
+    });
+
+    // Клик по логотипу: если админ — загрузка картинки; если гость — 5 быстрых кликов открывают окно входа
+    let logoClickCount = 0;
+    let logoClickTimer = null;
+    document.getElementById('logo-box').addEventListener('click', () => {
+      if (isAdminUnlocked) {
+        document.getElementById('logo-upload-input').click();
+        return;
+      }
+      logoClickCount++;
+      clearTimeout(logoClickTimer);
+      if (logoClickCount >= 5) {
+        logoClickCount = 0;
+        openAdminLoginModal();
+      } else {
+        logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 1500);
+      }
+    });
+
+    // Горячая клавиша Ctrl + Shift + E для вызова окна входа администратора
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e' || e.key === 'У' || e.key === 'у')) {
+        e.preventDefault();
+        if (!isAdminUnlocked) {
+          openAdminLoginModal();
+        }
       }
     });
 
     // Добавление/удаление маршрутов и столбцов рейсов
     document.getElementById('add-schedule-btn').addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
       const len = appState.tripHeaders.length;
       const defaultTimesOut = Array.from({ length: len }, (_, i) => i === 0 ? '8:00' : (i === 1 ? '14:00' : '—'));
       const defaultTimesIn = Array.from({ length: len }, (_, i) => i === 0 ? '10:00' : (i === 1 ? '16:00' : '—'));
@@ -791,6 +1259,7 @@
     });
 
     document.getElementById('add-trip-col-btn').addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
       const nextNum = appState.tripHeaders.length + 1;
       if (nextNum > 12) {
         showToast('Максимум 12 столбцов рейсов', 'error');
@@ -807,6 +1276,7 @@
     });
 
     document.getElementById('remove-trip-col-btn').addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
       if (appState.tripHeaders.length <= 1) {
         showToast('Должен остаться хотя бы 1 столбец рейса', 'error');
         return;
@@ -822,6 +1292,7 @@
     });
 
     window.deleteRouteRow = function(idx) {
+      if (!isAdminUnlocked) return;
       appState.routes.splice(idx, 1);
       renderUnifiedTable();
       saveState(false);
@@ -830,6 +1301,7 @@
 
     // Загрузка логотипа в base64
     document.getElementById('logo-upload-input').addEventListener('change', (e) => {
+      if (!isAdminUnlocked) return;
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -841,9 +1313,16 @@
       reader.readAsDataURL(file);
     });
 
-    // Экспорт в готовый HTML-файл с сохранением всех правок и логотипа
+    // Экспорт в готовый HTML-файл (для посетителей панель остается скрытой)
     document.getElementById('export-html-btn').addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
       if (isEditMode) toggleEditMode();
+
+      // Временно скрываем панель управления перед снятием снимка DOM
+      const controls = document.getElementById('floating-controls');
+      controls.classList.add('hidden');
+      controls.classList.remove('flex');
+      document.body.classList.remove('admin-unlocked');
 
       const serialized = JSON.stringify(appState);
       let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
@@ -852,20 +1331,49 @@
         `const EXPORTED_STATE = ${serialized};\n    let appState = EXPORTED_STATE;`
       );
 
+      // Возвращаем панель администратору
+      document.body.classList.add('admin-unlocked');
+      controls.classList.remove('hidden');
+      controls.classList.add('flex');
+
       const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Caspian_Trans_Corporation_Unified_Board.html';
+      a.download = 'index.html';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Готовый HTML-файл скачан!', 'success');
+      showToast('Файл index.html скачан! Загрузите его на GitHub.', 'success');
     });
 
-    // Кнопки действий
+    // Кнопки панели управления
     document.getElementById('toggle-edit-btn').addEventListener('click', toggleEditMode);
+    document.getElementById('lock-admin-btn').addEventListener('click', lockAdminMode);
+    document.getElementById('test-chime-btn').addEventListener('click', () => {
+      checkUpcomingDepartures(true);
+    });
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle-btn');
+      if (soundEnabled) {
+        btn.textContent = '🔊 Звук ВКЛ';
+        btn.classList.remove('bg-slate-700', 'text-slate-200');
+        btn.classList.add('bg-amber-400', 'text-slate-950');
+        playAirportChime();
+        showToast('Звук «тин-дин-дин» включен', 'success');
+      } else {
+        btn.textContent = '🔇 Звук ВЫКЛ';
+        btn.classList.remove('bg-amber-400', 'text-slate-950');
+        btn.classList.add('bg-slate-700', 'text-slate-200');
+        showToast('Звук оповещений выключен', 'info');
+      }
+    });
+    document.getElementById('aktau-weather-box').addEventListener('click', () => {
+      fetchAktauWeather();
+      showToast('Обновляем температуру в Актау...', 'info');
+    });
     document.getElementById('print-btn').addEventListener('click', () => {
       if (isEditMode) toggleEditMode();
       showToast('В окне печати выберите принтер или «Сохранить как PDF» (галочка «Фон»)', 'info');
@@ -882,6 +1390,7 @@
     // Сброс
     const confirmModal = document.getElementById('confirm-modal');
     document.getElementById('reset-btn').addEventListener('click', () => {
+      if (!isAdminUnlocked) return;
       confirmModal.classList.remove('hidden');
       confirmModal.classList.add('flex');
     });
@@ -902,6 +1411,22 @@
     window.addEventListener('DOMContentLoaded', () => {
       renderTextsAndLogo();
       renderUnifiedTable();
+
+      updateLiveClock();
+      fetchAktauWeather();
+      checkUpcomingDepartures(false);
+
+      setInterval(updateLiveClock, 1000);
+      setInterval(() => checkUpcomingDepartures(false), 15000);
+      setInterval(fetchAktauWeather, 10 * 60 * 1000);
+
+      // Проверяем: открыта ли страница в режиме администратора
+      const params = new URLSearchParams(window.location.search);
+      if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+        unlockAdminMode(true);
+      } else if (params.has('admin')) {
+        openAdminLoginModal();
+      }
     });
   </script>
 </body>
