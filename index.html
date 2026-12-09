@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ТОО "Caspian Trans Corporation" — График рейсов и тарифы (1 страница)</title>
+  <title>ТОО "Caspian Trans Corporation" — График рейсов и тарифы</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,17 +17,17 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      min-height: 100%;
       font-family: 'Inter', sans-serif;
       background-color: #e2e8f0;
       color: #0f172a;
-      overflow: hidden;
+      overflow-x: hidden;
     }
 
-    @media (max-width: 1023px) {
+    @media (min-width: 1024px) {
       html, body {
-        height: auto;
-        overflow-y: auto;
+        height: 100%;
+        overflow: hidden;
       }
     }
 
@@ -35,7 +35,7 @@
     body.edit-mode [data-editable="true"] {
       outline: 1.5px dashed #2563eb;
       outline-offset: -2px;
-      background-color: rgba(219, 234, 254, 0.65) !important;
+      background-color: rgba(219, 234, 254, 0.7) !important;
       cursor: text;
       transition: background-color 0.15s ease;
     }
@@ -49,7 +49,6 @@
       border-radius: 3px;
     }
 
-    /* Смена логотипа доступна только в режиме администратора */
     body.admin-unlocked #logo-box {
       cursor: pointer;
     }
@@ -57,7 +56,6 @@
       opacity: 1;
     }
 
-    /* Выделение прямых рейсов из Актау золотисто-желтым */
     .outbound-row {
       background: linear-gradient(90deg, #fef08a 0%, #fef9c3 100%);
     }
@@ -72,20 +70,50 @@
       background-color: #f8fafc;
     }
 
-    /* Адаптивные размеры шрифтов для таблиц на 1 странице */
+    /* Единая аккуратная типографика таблицы */
     .board-table th {
-      font-size: clamp(9.5px, 0.68vw, 12.5px);
-      line-height: 1.15;
+      font-size: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
     }
     .board-table td {
-      font-size: clamp(10.5px, 0.78vw, 14px);
-      line-height: 1.15;
+      font-size: 12px;
+      line-height: 1.25;
+      white-space: nowrap;
     }
     .board-time-cell {
-      font-size: clamp(11px, 0.85vw, 15px) !important;
+      font-size: 12.5px !important;
     }
 
-    /* Стили для печати ровно на 1 альбомный лист */
+    @media (min-width: 1024px) {
+      .board-table th {
+        font-size: clamp(9.5px, 0.68vw, 12.5px);
+        line-height: 1.15;
+      }
+      .board-table td {
+        font-size: clamp(10.5px, 0.78vw, 14px);
+        line-height: 1.15;
+      }
+      .board-time-cell {
+        font-size: clamp(11px, 0.85vw, 15px) !important;
+      }
+    }
+
+    /* Плавный горизонтальный скролл таблицы на телефонах */
+    .table-scroll-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #64748b #f1f5f9;
+    }
+
+    @media (min-width: 1024px) {
+      .table-scroll-wrap {
+        overflow-x: hidden;
+      }
+    }
+
+    /* Печать ровно на 1 альбомный лист */
     @media print {
       @page {
         size: A4 landscape;
@@ -99,10 +127,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      .no-print {
-        display: none !important;
-      }
-      .print-only-hide {
+      .no-print, .print-only-hide {
         display: none !important;
       }
       #app-shell {
@@ -123,10 +148,9 @@
       }
     }
 
-    /* Анимация звукового оповещения "Скоро отправка" */
     @keyframes chimePulse {
       0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); }
-      50% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+      50% { transform: scale(1.015); box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
     }
     .chime-alert-active {
       animation: chimePulse 1.5s infinite;
@@ -141,10 +165,9 @@
 </head>
 <body class="antialiased selection:bg-blue-600 selection:text-white">
 
-  <!-- Уведомления (Toast) -->
-  <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none no-print"></div>
+  <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col gap-1.5 pointer-events-none no-print max-w-[90vw]"></div>
 
-  <!-- Модальное окно входа администратора (по ПИН-коду) -->
+  <!-- Модальное окно входа администратора -->
   <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 no-print">
     <form id="admin-login-form" class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-200">
       <div class="flex items-center gap-2 mb-2">
@@ -215,9 +238,8 @@
     </div>
   </div>
 
-  <!-- Плавающая компактная панель управления (ПОЛНОСТЬЮ СКРЫТА ДЛЯ ОБЫЧНЫХ ПОЛЬЗОВАТЕЛЕЙ) -->
-  <div id="floating-controls" class="fixed top-2 right-2 z-40 hidden items-center gap-1.5 no-print">
-    <!-- Выдвижная панель кнопок -->
+  <!-- Плавающая панель управления (СКРЫТА ДЛЯ ОБЫЧНЫХ ПОЛЬЗОВАТЕЛЕЙ) -->
+  <div id="floating-controls" class="fixed top-2 right-2 z-40 hidden items-center gap-1.5 no-print max-w-[96vw]">
     <div id="toolbar-drawer" class="flex items-center flex-wrap gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-2.5 py-1.5 rounded-xl shadow-2xl border border-slate-700">
       <button id="toggle-edit-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
         <span>✏️</span>
@@ -228,61 +250,60 @@
         <span>🖼️ Логотип</span>
       </label>
 
-      <button id="add-schedule-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition" title="Добавить новый маршрут (туда, обратно и тариф)">
+      <button id="add-schedule-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
         + Маршрут
       </button>
 
-      <button id="add-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition" title="Добавить столбец рейса">
+      <button id="add-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-400 hover:bg-indigo-300 text-slate-950 transition">
         + Рейс
       </button>
 
-      <button id="remove-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-rose-400 hover:bg-rose-300 text-slate-950 transition" title="Удалить последний столбец рейса">
+      <button id="remove-trip-col-btn" class="hidden edit-only-btn items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-rose-400 hover:bg-rose-300 text-slate-950 transition">
         - Рейс
       </button>
 
-      <button id="test-chime-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-300 hover:bg-amber-200 text-slate-950 transition" title="Проверить сигнал «тин-дин-дин» и оповещение о ближайших рейсах">
+      <button id="test-chime-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-300 hover:bg-amber-200 text-slate-950 transition">
         <span>🔔 Сигнал</span>
       </button>
 
-      <button id="print-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Отправить на принтер или сохранить в PDF">
+      <button id="print-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
         <span>🖨️ Печать / PDF</span>
       </button>
 
-      <button id="export-html-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition" title="Скачать готовый HTML-код (без панели управления для посетителей)">
+      <button id="export-html-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
         <span>💾 Скачать HTML</span>
       </button>
 
-      <button id="change-pin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-amber-300 transition" title="Сменить ПИН-код администратора">
+      <button id="change-pin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-amber-300 transition">
         <span>🔑 ПИН</span>
       </button>
 
-      <button id="fullscreen-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition" title="На весь экран">
+      <button id="fullscreen-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">
         <span>⛶</span>
       </button>
 
-      <button id="reset-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white transition" title="Сбросить к исходным">
+      <button id="reset-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white transition">
         <span>↺</span>
       </button>
 
-      <button id="lock-admin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Выйти из режима администратора и скрыть панель">
+      <button id="lock-admin-btn" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
         <span>🔒 Выйти</span>
       </button>
     </div>
   </div>
 
-  <!-- ОСНОВНОЙ ОДНОСТРАНИЧНЫЙ КОНТЕЙНЕР (100vh) -->
-  <div id="app-shell" class="w-full lg:h-screen flex flex-col p-2 sm:p-2.5 gap-2 overflow-hidden">
+  <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+  <div id="app-shell" class="w-full lg:h-screen flex flex-col p-2 sm:p-2.5 gap-2 lg:overflow-hidden">
 
-    <!-- КОМПАКТНАЯ ШАПКА (~70px) -->
-    <header class="header-banner shrink-0 relative overflow-hidden rounded-xl bg-gradient-to-r from-[#071938] via-[#0d2d62] to-[#082047] text-white shadow-md border border-blue-900/70 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 print-flat">
+    <!-- ШАПКА: адаптивная на телефоне (9:16), компактная на ПК -->
+    <header class="header-banner shrink-0 relative overflow-hidden rounded-xl bg-gradient-to-r from-[#071938] via-[#0d2d62] to-[#082047] text-white shadow-md border border-blue-900/70 px-3 sm:px-5 py-2 lg:py-1.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 print-flat">
       <div class="absolute right-1/4 -top-12 w-64 h-32 rounded-full bg-sky-400/15 blur-2xl pointer-events-none"></div>
 
-      <!-- Слева: Логотип компании (для посетителей не кликабельный, для админа — смена логотипа) -->
-      <div class="relative z-10 flex items-center gap-3 shrink-0">
-        <div id="logo-box" class="group relative bg-white rounded-lg px-2 py-1 shadow border border-sky-300/50 flex items-center justify-center w-32 sm:w-40 h-12 sm:h-14 overflow-hidden select-none">
+      <!-- Логотип -->
+      <div class="relative z-10 flex items-center justify-center shrink-0">
+        <div id="logo-box" class="group relative bg-white rounded-lg px-2 py-1 shadow border border-sky-300/50 flex items-center justify-center w-36 sm:w-40 h-12 sm:h-14 overflow-hidden select-none">
           <img id="custom-logo-img" src="" alt="Логотип Caspian Trans Corporation" class="hidden max-w-full max-h-full object-contain" />
-          
-          <!-- Фирменный векторный логотип автобуса Caspian Trans Corporation -->
+
           <svg id="default-logo-svg" viewBox="0 0 420 195" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="busDarkBlue" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -326,24 +347,24 @@
         <input type="file" id="logo-upload-input" accept="image/*" class="hidden" />
       </div>
 
-      <!-- По центру: Полное название компании на казахском и русском языках -->
-      <div class="relative z-10 flex-1 text-center min-w-0">
-        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 leading-tight">
-          <h1 data-editable="true" data-key="company_name_kz" class="text-sm sm:text-lg xl:text-xl font-black tracking-tight text-white">
+      <!-- По центру: Название на казахском и русском языках -->
+      <div class="relative z-10 flex-1 text-center w-full min-w-0">
+        <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 leading-snug">
+          <h1 data-editable="true" data-key="company_name_kz" class="text-sm sm:text-base xl:text-xl font-black tracking-tight text-white">
             «Caspian Trans Corporation» ЖШС
           </h1>
           <span class="hidden sm:inline text-sky-400 font-black">•</span>
-          <h2 data-editable="true" data-key="company_name_ru" class="text-sm sm:text-lg xl:text-xl font-extrabold tracking-tight text-sky-300">
+          <h2 data-editable="true" data-key="company_name_ru" class="text-sm sm:text-base xl:text-xl font-extrabold tracking-tight text-sky-300">
             ТОО «Caspian Trans Corporation»
           </h2>
         </div>
-        <p data-editable="true" data-key="header_subtitle" class="text-[10px] sm:text-xs text-slate-200/95 font-bold uppercase tracking-wide truncate mt-0.5">
+        <p data-editable="true" data-key="header_subtitle" class="text-[10px] sm:text-xs text-slate-200/95 font-bold uppercase tracking-wide mt-0.5 leading-tight">
           ГРАФИК ДВИЖЕНИЯ И ТАРИФЫ ПРИГОРОДНЫХ И МЕЖРАЙОННЫХ МАРШРУТОВ / ҚАЛА МАҢЫ ЖӘНЕ АУДАНАРАЛЫҚ БАҒЫТТАРДЫҢ ҚОЗҒАЛЫС КЕСТЕСІ МЕН ТАРИФТЕРІ
         </p>
       </div>
 
-      <!-- Справа: Живое время и температура г. Актау (скрывается при печати на бумагу) -->
-      <div class="relative z-10 shrink-0 flex items-center gap-2.5 bg-slate-950/60 border border-sky-400/30 rounded-xl px-3 py-1.5 print-only-hide">
+      <!-- Справа: Живое время и температура Актау -->
+      <div class="relative z-10 shrink-0 flex items-center justify-center gap-2.5 bg-slate-950/60 border border-sky-400/30 rounded-xl px-3 py-1.5 print-only-hide">
         <div class="text-right leading-tight">
           <div id="live-clock" class="text-sm sm:text-base font-black tabular-nums text-amber-300">--:--:--</div>
           <div id="live-date" class="text-[9px] sm:text-[10px] font-semibold text-slate-300 whitespace-nowrap">-- --- ----</div>
@@ -359,31 +380,30 @@
       </div>
     </header>
 
-    <!-- БАННЕР ОПОВЕЩЕНИЯ О БЛИЖАЙШИХ РЕЙСАХ ("СКОРО ОТПРАВКА") -->
-    <div id="departure-alert-banner" class="shrink-0 print-only-hide rounded-xl px-3 py-1.5 bg-slate-900 text-white border border-amber-400/50 flex items-center justify-between gap-2 shadow transition-colors">
-      <div class="flex items-center gap-2 min-w-0">
+    <!-- БАННЕР ОПОВЕЩЕНИЯ О БЛИЖАЙШИХ РЕЙСАХ -->
+    <div id="departure-alert-banner" class="shrink-0 print-only-hide rounded-xl px-3 py-1.5 bg-slate-900 text-white border border-amber-400/50 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow transition-colors">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
         <span id="alert-bell-icon" class="text-base shrink-0">📢</span>
-        <div id="departure-alert-text" class="text-[11px] sm:text-xs font-bold text-amber-200 truncate">
+        <div id="departure-alert-text" class="text-[11px] sm:text-xs font-bold text-amber-200 leading-snug sm:truncate">
           Ближайшие рейсы (в течение 15 мин): ожидаем отправления по расписанию
         </div>
       </div>
-      <button id="sound-toggle-btn" type="button" class="shrink-0 px-2.5 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition" title="Включить или выключить звук оповещения «тин-дин-дин»">
+      <button id="sound-toggle-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
         🔊 Звук ВКЛ
       </button>
     </div>
 
-    <!-- ЕДИНАЯ ТАБЛИЦА НА ВСЮ ШИРИНУ СТРАНИЦЫ (100vh) -->
+    <!-- ЕДИНАЯ ТАБЛИЦА -->
     <main class="flex-1 min-h-0 flex flex-col bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden print-flat">
-      <!-- Верхняя информационная полоса таблицы -->
-      <div class="shrink-0 bg-gradient-to-r from-slate-900 via-[#0b295c] to-slate-900 text-white px-3 py-1 flex items-center justify-between gap-2">
+      <div class="shrink-0 bg-gradient-to-r from-slate-900 via-[#0b295c] to-slate-900 text-white px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-          <h3 data-editable="true" data-key="board_title" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide truncate">
+          <h3 data-editable="true" data-key="board_title" class="text-[10.5px] sm:text-xs font-extrabold uppercase tracking-wide leading-tight sm:truncate">
             БІРЫҢҒАЙ РЕЙСТЕР КЕСТЕСІ МЕН ТАРИФТЕР / ЕДИНОЕ РАСПИСАНИЕ РЕЙСОВ И ТАРИФОВ
           </h3>
         </div>
-        <div class="flex items-center gap-3 shrink-0 text-[10px] sm:text-[11px]">
-          <span data-editable="true" data-key="schedule_legend" class="hidden md:inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/30">
+        <div class="flex flex-wrap items-center gap-2 shrink-0 text-[10px] sm:text-[11px]">
+          <span data-editable="true" data-key="schedule_legend" class="inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 border border-amber-400/30">
             <span class="w-2 h-2 rounded-xs bg-amber-300 inline-block"></span> Желтый — отправление из г. Актау
           </span>
           <span data-editable="true" data-key="info_terminal" class="font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/30">
@@ -392,20 +412,25 @@
         </div>
       </div>
 
-      <!-- Контейнер единой таблицы -->
-      <div class="flex-1 min-h-0 overflow-x-auto lg:overflow-hidden">
-        <table class="board-table w-full h-full border-collapse text-center">
+      <!-- Подсказка прокрутки таблицы на мобильных экранах -->
+      <div class="lg:hidden bg-slate-50 border-b border-slate-200 px-3 py-1 text-[10px] font-semibold text-slate-500 flex items-center justify-between no-print">
+        <span>↔ Листайте таблицу вправо/влево для просмотра рейсов и тарифов</span>
+      </div>
+
+      <!-- Контейнер таблицы с горизонтальной прокруткой на узких экранах -->
+      <div class="table-scroll-wrap flex-1 min-h-0">
+        <table class="board-table w-full lg:h-full border-collapse text-center min-w-[780px]">
           <thead id="unified-thead"></thead>
           <tbody id="unified-tbody" class="divide-y divide-slate-300"></tbody>
         </table>
       </div>
 
-      <!-- Компактный нижний колонтитул с памяткой пассажирам -->
-      <footer class="shrink-0 bg-slate-100 border-t border-slate-300 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-700">
-        <span data-editable="true" data-key="footer_kz" class="font-semibold truncate">
+      <!-- Нижний колонтитул -->
+      <footer class="shrink-0 bg-slate-100 border-t border-slate-300 px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-700">
+        <span data-editable="true" data-key="footer_kz" class="font-semibold leading-snug sm:truncate">
           📌 Құрметті жолаушылар! Автобус жөнелтілуіне 15 минут бұрын келіңіздер. Төлем қолма-қол және карта/QR арқылы.
         </span>
-        <span data-editable="true" data-key="footer_ru" class="font-bold text-slate-800 truncate">
+        <span data-editable="true" data-key="footer_ru" class="font-bold text-slate-800 leading-snug sm:truncate">
           Уважаемые пассажиры! Просим прибывать на посадку за 15 минут до отправления. Оплата: наличный и безналичный расчет.
         </span>
       </footer>
@@ -413,7 +438,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'caspian_trans_corp_unified_v4';
+    const STORAGE_KEY = 'caspian_trans_corp_unified_v5';
     const ADMIN_SESSION_KEY = 'caspian_trans_admin_unlocked';
     const AKTAU_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=43.6532&longitude=51.1975&current=temperature_2m,weather_code&timezone=Asia%2FAqtau';
 
@@ -562,7 +587,6 @@
     let announcedKeys = new Set();
     let audioCtx = null;
 
-    // Воспроизведение сигнала "тин-дин-дин" как в аэропортах / вокзалах через Web Audio API
     function playAirportChime() {
       if (!soundEnabled) return;
       try {
@@ -575,11 +599,10 @@
           audioCtx.resume();
         }
 
-        // Мелодия "тин - дин - дин" (высокий звонкий тон -> средний -> чистый аккорд)
         const notes = [
-          { freq: 1046.50, delay: 0.00, duration: 0.28 }, // C6 ("тин")
-          { freq: 880.00,  delay: 0.24, duration: 0.28 }, // A5 ("дин")
-          { freq: 1174.66, delay: 0.48, duration: 0.45 }  // D6 ("дин")
+          { freq: 1046.50, delay: 0.00, duration: 0.28 },
+          { freq: 880.00,  delay: 0.24, duration: 0.28 },
+          { freq: 1174.66, delay: 0.48, duration: 0.45 }
         ];
 
         const now = audioCtx.currentTime;
@@ -604,7 +627,6 @@
       }
     }
 
-    // Обновление живого времени и даты (часовой пояс Актау / Asia/Aqtau)
     function updateLiveClock() {
       const clockEl = document.getElementById('live-clock');
       const dateEl = document.getElementById('live-date');
@@ -630,7 +652,6 @@
       }
     }
 
-    // Получение текущей температуры в г. Актау в реальном времени
     function getWeatherEmoji(code) {
       if (code === 0) return '☀️';
       if (code >= 1 && code <= 3) return '⛅';
@@ -663,13 +684,11 @@
       }
     }
 
-    // Парсинг времени отправления (например "7:00", "17:10", "СБ, ВС 7:00")
     function parseDepartureMinutes(timeStr, dayOfWeek) {
       if (!timeStr) return null;
       const clean = String(timeStr).trim();
       if (!clean || clean === '—' || clean === '-') return null;
 
-      // Проверка пометки выходных "СБ, ВС"
       if (/сб/i.test(clean) && /вс/i.test(clean)) {
         if (dayOfWeek !== 0 && dayOfWeek !== 6) return null;
       }
@@ -682,14 +701,12 @@
       return hours * 60 + mins;
     }
 
-    // Проверка ближайших рейсов (до которых осталось от 0 до 15 минут)
     function checkUpcomingDepartures(forceTestBanner = false) {
       const banner = document.getElementById('departure-alert-banner');
       const alertText = document.getElementById('departure-alert-text');
       const bellIcon = document.getElementById('alert-bell-icon');
       if (!banner || !alertText) return;
 
-      // Сбрасываем старую подсветку ячеек ближайших рейсов
       document.querySelectorAll('.upcoming-departure-cell').forEach(cell => {
         cell.classList.remove('upcoming-departure-cell');
       });
@@ -790,7 +807,6 @@
         alertText.classList.add('text-amber-200');
         if (bellIcon) bellIcon.textContent = '📢';
 
-        // Находим самый ближайший следующий рейс сегодня для информационной строки
         let nextNearest = null;
         appState.routes.forEach(route => {
           [...(route.outTimes || []), ...(route.inTimes || [])].forEach(tStr => {
@@ -878,7 +894,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Управление правами администратора
     function unlockAdminMode(silent = false) {
       isAdminUnlocked = true;
       sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
@@ -897,7 +912,6 @@
       const controls = document.getElementById('floating-controls');
       controls.classList.add('hidden');
       controls.classList.remove('flex');
-      // Убираем ?admin из адресной строки без перезагрузки
       if (window.location.search.includes('admin')) {
         const cleanUrl = window.location.origin + window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
@@ -942,11 +956,11 @@
 
       let row1 = `
         <tr class="bg-slate-100 text-slate-900 border-b border-slate-300">
-          <th rowspan="3" class="py-1 px-1 border-r border-slate-300 font-extrabold w-8">№</th>
-          <th rowspan="3" class="py-1 px-2 border-r border-slate-300 font-extrabold text-left min-w-[165px]">
+          <th rowspan="3" class="py-1.5 px-1.5 border-r border-slate-300 font-extrabold w-8">№</th>
+          <th rowspan="3" class="py-1.5 px-2.5 border-r border-slate-300 font-extrabold text-left min-w-[175px]">
             <span data-editable="true" data-key="th_route">${escapeHtml(appState.texts.th_route)}</span>
           </th>
-          <th rowspan="3" class="py-1 px-1.5 border-r-2 border-slate-400 font-extrabold text-left min-w-[130px]">
+          <th rowspan="3" class="py-1.5 px-2 border-r-2 border-slate-400 font-extrabold text-left min-w-[135px]">
             <span data-editable="true" data-key="th_stops">${escapeHtml(appState.texts.th_stops)}</span>
           </th>
       `;
@@ -956,19 +970,19 @@
       appState.tripHeaders.forEach((th, idx) => {
         const isLastTrip = idx === tripCount - 1;
         row1 += `
-          <th class="py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} font-extrabold bg-slate-100">
+          <th class="py-1 px-1.5 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} font-extrabold bg-slate-100 min-w-[78px]">
             <span data-editable="true" data-th-idx="${idx}" data-th-field="title">${escapeHtml(th.title)}</span>
           </th>
         `;
         row2 += `
-          <th rowspan="2" class="py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} text-[9px] leading-tight align-middle">
+          <th rowspan="2" class="py-1 px-1.5 ${isLastTrip ? 'border-r-2 border-slate-400' : 'border-r border-slate-300'} text-[9.5px] leading-tight align-middle">
             <span data-editable="true" data-th-idx="${idx}" data-th-field="sub">${escapeHtml(th.sub)}</span>
           </th>
         `;
       });
 
       row1 += `
-          <th colspan="4" class="py-0.5 px-1 font-extrabold bg-[#0b295c] text-white uppercase tracking-wider">
+          <th colspan="4" class="py-1 px-1.5 font-extrabold bg-[#0b295c] text-white uppercase tracking-wider">
             <span data-editable="true" data-key="tt_main">${escapeHtml(appState.texts.tt_main)}</span>
           </th>
           <th rowspan="3" class="edit-col ${isEditMode ? '' : 'hidden'} py-1 px-1 border-l border-slate-300 text-rose-600 w-7 no-print">×</th>
@@ -976,10 +990,10 @@
       `;
 
       row2 += `
-          <th colspan="2" class="py-0.5 px-1 border-r border-slate-300 bg-sky-100 text-slate-900 font-extrabold">
+          <th colspan="2" class="py-1 px-1 border-r border-slate-300 bg-sky-100 text-slate-900 font-extrabold">
             <span data-editable="true" data-key="tt_child">${escapeHtml(appState.texts.tt_child)}</span>
           </th>
-          <th colspan="2" class="py-0.5 px-1 bg-blue-100 text-blue-950 font-extrabold">
+          <th colspan="2" class="py-1 px-1 bg-blue-100 text-blue-950 font-extrabold">
             <span data-editable="true" data-key="tt_adult">${escapeHtml(appState.texts.tt_adult)}</span>
           </th>
         </tr>
@@ -987,10 +1001,10 @@
 
       const row3 = `
         <tr class="bg-slate-50 text-slate-700 border-b-2 border-slate-400 font-bold">
-          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-sky-50/70" data-editable="true" data-key="tt_cc">${escapeHtml(appState.texts.tt_cc)}</th>
-          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-sky-50/70" data-editable="true" data-key="tt_cb">${escapeHtml(appState.texts.tt_cb)}</th>
-          <th class="py-0.5 px-1 border-r border-slate-300 text-[9.5px] bg-blue-50/70" data-editable="true" data-key="tt_ac">${escapeHtml(appState.texts.tt_ac)}</th>
-          <th class="py-0.5 px-1 text-[9.5px] bg-blue-50/70" data-editable="true" data-key="tt_ab">${escapeHtml(appState.texts.tt_ab)}</th>
+          <th class="py-1 px-1.5 border-r border-slate-300 text-[9.5px] bg-sky-50/70 min-w-[52px]" data-editable="true" data-key="tt_cc">${escapeHtml(appState.texts.tt_cc)}</th>
+          <th class="py-1 px-1.5 border-r border-slate-300 text-[9.5px] bg-sky-50/70 min-w-[56px]" data-editable="true" data-key="tt_cb">${escapeHtml(appState.texts.tt_cb)}</th>
+          <th class="py-1 px-1.5 border-r border-slate-300 text-[9.5px] bg-blue-50/70 min-w-[52px]" data-editable="true" data-key="tt_ac">${escapeHtml(appState.texts.tt_ac)}</th>
+          <th class="py-1 px-1.5 text-[9.5px] bg-blue-50/70 min-w-[56px]" data-editable="true" data-key="tt_ab">${escapeHtml(appState.texts.tt_ab)}</th>
         </tr>
       `;
 
@@ -1002,13 +1016,13 @@
         trOut.className = 'outbound-row font-bold text-slate-950 transition-colors';
 
         let outHtml = `
-          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="num" class="py-0.5 px-1 border-r border-b-2 border-slate-400 bg-slate-50 font-black text-slate-900 align-middle">
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="num" class="py-1 px-1.5 border-r border-b-2 border-slate-400 bg-slate-50 font-black text-slate-900 align-middle">
             ${escapeHtml(item.num)}
           </td>
-          <td data-editable="true" data-route-idx="${idx}" data-field="outRoute" class="py-0.5 px-2 border-r border-b border-slate-300 text-left font-extrabold text-slate-950 whitespace-nowrap">
+          <td data-editable="true" data-route-idx="${idx}" data-field="outRoute" class="py-1 px-2.5 border-r border-b border-slate-300 text-left font-extrabold text-slate-950">
             ${escapeHtml(item.outRoute)}
           </td>
-          <td rowspan="2" class="py-0.5 px-1.5 border-r-2 border-b-2 border-slate-400 bg-white text-left align-middle whitespace-nowrap">
+          <td rowspan="2" class="py-1 px-2 border-r-2 border-b-2 border-slate-400 bg-white text-left align-middle">
             <div class="text-[10px] text-slate-500 font-semibold leading-tight">
               <span data-editable="true" data-route-idx="${idx}" data-field="startStop">${escapeHtml(item.startStop)}</span> →
             </div>
@@ -1023,53 +1037,52 @@
           const isDash = val === '—' || val === '';
           const isLastTrip = i === tripCount - 1;
           outHtml += `
-            <td data-editable="true" data-route-idx="${idx}" data-field="outTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} border-b border-b-slate-300 font-extrabold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-400 font-normal' : 'text-slate-950'}">
-            ${escapeHtml(val)}
+            <td data-editable="true" data-route-idx="${idx}" data-field="outTimes" data-time-idx="${i}" class="board-time-cell py-1 px-1.5 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} border-b border-b-slate-300 font-extrabold tabular-nums ${isDash ? 'text-slate-400 font-normal' : 'text-slate-950'}">
+              ${escapeHtml(val)}
+            </td>
+          `;
+        }
+
+        outHtml += `
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCash" class="py-1 px-1.5 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+            ${escapeHtml(item.cCash)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCard" class="py-1 px-1.5 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
+            ${escapeHtml(item.cCard)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCash" class="py-1 px-1.5 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+            ${escapeHtml(item.aCash)}
+          </td>
+          <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCard" class="py-1 px-1.5 border-b-2 border-b-slate-400 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
+            ${escapeHtml(item.aCard)}
+          </td>
+          <td rowspan="2" class="edit-col ${isEditMode ? '' : 'hidden'} py-1 px-1 border-l border-b-2 border-b-slate-400 border-l-slate-300 bg-white align-middle no-print">
+            <button onclick="deleteRouteRow(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition" title="Удалить маршрут">×</button>
           </td>
         `;
-      }
+        trOut.innerHTML = outHtml;
 
-      outHtml += `
-        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
-          ${escapeHtml(item.cCash)}
-        </td>
-        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="cCard" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-white font-bold tabular-nums align-middle">
-          ${escapeHtml(item.cCard)}
-        </td>
-        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCash" class="py-0.5 px-1 border-r border-b-2 border-b-slate-400 border-r-slate-300 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
-          ${escapeHtml(item.aCash)}
-        </td>
-        <td rowspan="2" data-editable="true" data-route-idx="${idx}" data-field="aCard" class="py-0.5 px-1 border-b-2 border-b-slate-400 bg-blue-50/60 font-extrabold text-blue-950 tabular-nums align-middle">
-          ${escapeHtml(item.aCard)}
-        </td>
-        <td rowspan="2" class="edit-col ${isEditMode ? '' : 'hidden'} py-0.5 px-1 border-l border-b-2 border-b-slate-400 border-l-slate-300 bg-white align-middle no-print">
-          <button onclick="deleteRouteRow(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white font-bold text-xs transition" title="Удалить маршрут">×</button>
-        </td>
-      `;
-      trOut.innerHTML = outHtml;
+        const trIn = document.createElement('tr');
+        trIn.className = 'inbound-row font-semibold text-slate-800 border-b-2 border-slate-400 transition-colors';
 
-      const trIn = document.createElement('tr');
-      trIn.className = 'inbound-row font-semibold text-slate-800 border-b-2 border-slate-400 transition-colors';
-
-      let inHtml = `
-        <td data-editable="true" data-route-idx="${idx}" data-field="inRoute" class="py-0.5 px-2 border-r border-slate-300 text-left font-bold text-slate-800 whitespace-nowrap">
-          ${escapeHtml(item.inRoute)}
-        </td>
-      `;
-
-      for (let i = 0; i < tripCount; i++) {
-        const rawVal = item.inTimes[i] ?? '—';
-        // Очищаем возможные случайные текстовые приписки после времени (например, "13:00оррп")
-        const val = String(rawVal).replace(/(\d{1,2}:\d{2})[^\d\s:—-]+/g, '$1').trim() || '—';
-        const isDash = val === '—' || val === '';
-        const isLastTrip = i === tripCount - 1;
-        inHtml += `
-          <td data-editable="true" data-route-idx="${idx}" data-field="inTimes" data-time-idx="${i}" class="board-time-cell py-0.5 px-1 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} font-bold tabular-nums whitespace-nowrap ${isDash ? 'text-slate-300 font-normal' : 'text-slate-900'}">
-            ${escapeHtml(val)}
+        let inHtml = `
+          <td data-editable="true" data-route-idx="${idx}" data-field="inRoute" class="py-1 px-2.5 border-r border-slate-300 text-left font-bold text-slate-800">
+            ${escapeHtml(item.inRoute)}
           </td>
         `;
-      }
-      trIn.innerHTML = inHtml;
+
+        for (let i = 0; i < tripCount; i++) {
+          const rawVal = item.inTimes[i] ?? '—';
+          const val = String(rawVal).replace(/(\d{1,2}:\d{2})[^\d\s:—-]+/g, '$1').trim() || '—';
+          const isDash = val === '—' || val === '';
+          const isLastTrip = i === tripCount - 1;
+          inHtml += `
+            <td data-editable="true" data-route-idx="${idx}" data-field="inTimes" data-time-idx="${i}" class="board-time-cell py-1 px-1.5 ${isLastTrip ? 'border-r-2 border-r-slate-400' : 'border-r border-r-slate-300'} font-bold tabular-nums ${isDash ? 'text-slate-300 font-normal' : 'text-slate-900'}">
+              ${escapeHtml(val)}
+            </td>
+          `;
+        }
+        trIn.innerHTML = inHtml;
 
         tbody.appendChild(trOut);
         tbody.appendChild(trIn);
@@ -1120,7 +1133,6 @@
       applyEditModeToElements();
     }
 
-    // Делегирование ввода текста (работает только если администратор разблокирован)
     document.addEventListener('input', (e) => {
       if (!isAdminUnlocked || !isEditMode) return;
       const target = e.target;
@@ -1156,7 +1168,6 @@
       }
     });
 
-    // Вход администратора: форма ПИН-кода
     document.getElementById('admin-login-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const entered = document.getElementById('admin-pin-input').value.trim();
@@ -1176,7 +1187,6 @@
       document.getElementById('admin-login-modal').classList.remove('flex');
     });
 
-    // Смена ПИН-кода
     document.getElementById('change-pin-btn').addEventListener('click', () => {
       const modal = document.getElementById('pin-change-modal');
       const input = document.getElementById('new-pin-input');
@@ -1205,7 +1215,6 @@
       showToast('ПИН-код обновлен! Не забудьте скачать обновленный HTML', 'success');
     });
 
-    // Клик по логотипу: если админ — загрузка картинки; если гость — 5 быстрых кликов открывают окно входа
     let logoClickCount = 0;
     let logoClickTimer = null;
     document.getElementById('logo-box').addEventListener('click', () => {
@@ -1223,7 +1232,6 @@
       }
     });
 
-    // Горячая клавиша Ctrl + Shift + E для вызова окна входа администратора
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'E' || e.key === 'e' || e.key === 'У' || e.key === 'у')) {
         e.preventDefault();
@@ -1233,7 +1241,6 @@
       }
     });
 
-    // Добавление/удаление маршрутов и столбцов рейсов
     document.getElementById('add-schedule-btn').addEventListener('click', () => {
       if (!isAdminUnlocked) return;
       const len = appState.tripHeaders.length;
@@ -1299,7 +1306,6 @@
       showToast('Маршрут удален', 'info');
     };
 
-    // Загрузка логотипа в base64
     document.getElementById('logo-upload-input').addEventListener('change', (e) => {
       if (!isAdminUnlocked) return;
       const file = e.target.files[0];
@@ -1313,12 +1319,10 @@
       reader.readAsDataURL(file);
     });
 
-    // Экспорт в готовый HTML-файл (для посетителей панель остается скрытой)
     document.getElementById('export-html-btn').addEventListener('click', () => {
       if (!isAdminUnlocked) return;
       if (isEditMode) toggleEditMode();
 
-      // Временно скрываем панель управления перед снятием снимка DOM
       const controls = document.getElementById('floating-controls');
       controls.classList.add('hidden');
       controls.classList.remove('flex');
@@ -1331,7 +1335,6 @@
         `const EXPORTED_STATE = ${serialized};\n    let appState = EXPORTED_STATE;`
       );
 
-      // Возвращаем панель администратору
       document.body.classList.add('admin-unlocked');
       controls.classList.remove('hidden');
       controls.classList.add('flex');
@@ -1348,7 +1351,6 @@
       showToast('Файл index.html скачан! Загрузите его на GitHub.', 'success');
     });
 
-    // Кнопки панели управления
     document.getElementById('toggle-edit-btn').addEventListener('click', toggleEditMode);
     document.getElementById('lock-admin-btn').addEventListener('click', lockAdminMode);
     document.getElementById('test-chime-btn').addEventListener('click', () => {
@@ -1387,7 +1389,6 @@
       }
     });
 
-    // Сброс
     const confirmModal = document.getElementById('confirm-modal');
     document.getElementById('reset-btn').addEventListener('click', () => {
       if (!isAdminUnlocked) return;
@@ -1420,7 +1421,6 @@
       setInterval(() => checkUpcomingDepartures(false), 15000);
       setInterval(fetchAktauWeather, 10 * 60 * 1000);
 
-      // Проверяем: открыта ли страница в режиме администратора
       const params = new URLSearchParams(window.location.search);
       if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
         unlockAdminMode(true);
