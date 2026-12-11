@@ -9,7 +9,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
+    :root { --site-page-bg: #eef4f8; --site-accent: #fbbf24; --site-accent-strong: #0f766e; }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { background-color: var(--site-page-bg); }
+    body .bg-amber-400, body .hover\\:bg-amber-300:hover { background-color: var(--site-accent) !important; }
+    body .text-amber-300, body .text-amber-200 { color: var(--site-accent) !important; }
+    body .bg-teal-700, body .hover\\:bg-teal-800:hover { background-color: var(--site-accent-strong) !important; }
+    body .text-teal-800, body .text-teal-900 { color: var(--site-accent-strong) !important; }
+    .site-nav { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+    .site-nav .nav-tab-btn { white-space: nowrap; }
+    .page-section { width: 100%; min-width: 0; }
+    img { max-width: 100%; }
+    input, select, textarea, button { max-width: 100%; }
+    .route-photo-placeholder { min-height: 130px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#0b2545,#0f766e); color:#dbeafe; font-weight:800; letter-spacing:.08em; }
+    @media (max-width: 640px) {
+      .site-nav { width: 100%; flex-wrap: nowrap !important; }
+      header .max-w-\[1560px\] { align-items: flex-start; }
+      .board-scroll-wrap { -webkit-overflow-scrolling: touch; }
+      .route-photo-placeholder { min-height: 105px; }
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -20,6 +39,7 @@
       transition: background-color 0.4s ease;
     }
 
+    /* Анимированный слой осадков (снег / дождь) */
     #weather-fx-canvas {
       position: fixed;
       inset: 0;
@@ -47,6 +67,7 @@
     body.is-admin .admin-only-block { display: inline-flex !important; }
     body.is-admin div.admin-only-block,
     body.is-admin section.admin-only-block { display: block !important; }
+    body.is-admin section.admin-only-block.hidden { display: none !important; }
 
     .staff-only-nav { display: none !important; }
     body.is-staff .staff-only-nav,
@@ -100,6 +121,21 @@
       color: #064e3b !important;
       box-shadow: inset 0 0 0 2px #16a34a;
       animation: pulseSoon 1.6s infinite;
+    }
+    .cell-next-departure {
+      background-color: #fde68a !important;
+      color: #78350f !important;
+      box-shadow: inset 0 0 0 3px #d97706;
+      font-weight: 900 !important;
+      position: relative;
+    }
+    .cell-next-departure::after {
+      content: 'БЛИЖАЙШИЙ';
+      display: block;
+      font-size: 8px;
+      line-height: 1.1;
+      font-weight: 900;
+      letter-spacing: .02em;
     }
 
     .cell-closed-road {
@@ -163,7 +199,7 @@
       <!-- Логотип и наименование -->
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="logo-click-zone" title="ТОО «Caspian Trans Corporation»" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow cursor-pointer select-none overflow-hidden">
-          <img id="company-logo-img" data-img-key="companyLogo" src="https://placehold.co/120x120/081c38/ffffff?text=CTC" alt="Логотип Caspian Trans Corporation" class="w-full h-full object-contain" />
+          <img id="company-logo-img" data-img-key="companyLogo" src="./logoCTC.png" onerror="this.onerror=null;this.src='https://placehold.co/120x120/081c38/ffffff?text=CTC';" alt="Логотип Caspian Trans Corporation" class="w-full h-full object-contain" />
         </div>
         <div class="min-w-0">
           <div id="company-titles-wrap" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
@@ -179,7 +215,7 @@
 
       <!-- Навигация по разделам -->
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <nav class="no-print flex flex-wrap items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-blue-800/60">
+        <nav id="site-main-nav" class="site-nav no-print flex flex-wrap items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-blue-800/60">
           <button type="button" data-page-tab="home" data-i18n="nav_home" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-extrabold bg-amber-400 text-slate-950 transition">
             Басты бет
           </button>
@@ -195,7 +231,10 @@
           <button type="button" data-page-tab="careers" data-i18n="nav_careers" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">
             Жұмыс
           </button>
-          <button type="button" id="admin-refunds-nav-btn" data-page-tab="admin_refunds" data-i18n="nav_admin_refunds" class="nav-tab-btn admin-only-block px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-rose-200 hover:text-white transition">
+          <button type="button" data-page-tab="suburban" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">Пригородные / Қала маңы</button>
+          <button type="button" data-page-tab="intradistrict" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">Внутрирайонные маршруты</button>
+<button type="button" id="mail-nav-btn" data-page-tab="mail" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">✉️ Почта / Пошта</button>
+<button type="button" id="admin-refunds-nav-btn" data-page-tab="admin_refunds" data-i18n="nav_admin_refunds" class="nav-tab-btn admin-only-block px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-rose-200 hover:text-white transition">
             Қайтару өтінімдері (Админ)
           </button>
           <button type="button" id="cabinet-nav-btn" data-page-tab="cabinet" data-i18n="nav_cabinet" class="nav-tab-btn staff-only-nav px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-amber-300 hover:text-white transition">
@@ -224,10 +263,10 @@
           <div class="h-6 w-px bg-blue-800"></div>
           <div class="leading-tight">
             <div class="flex items-center gap-1 text-xs font-extrabold text-white">
-              <span id="aktau-weather-icon">☀️</span>
-              <span id="aktau-weather-temp">+8°C</span>
+              <span id="aktau-weather-icon">❄️</span>
+              <span id="aktau-weather-temp">+4°C</span>
             </div>
-            <div id="aktau-weather-desc" class="text-[9px] text-sky-300">Ақтау • онлайн</div>
+            <div id="aktau-weather-desc" class="text-[9px] text-sky-300">Ақтау • снег</div>
           </div>
         </div>
       </div>
@@ -263,11 +302,46 @@
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button type="button" id="admin-add-route-btn" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 font-bold">+ Рейс в табло</button>
+        <span class="inline-flex items-center gap-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1">
+          <label for="admin-page-order-select" class="text-slate-300 font-bold">Страница:</label>
+          <select id="admin-page-order-select" class="max-w-[150px] rounded bg-white text-slate-900 px-1.5 py-1 text-[11px]"></select>
+          <button type="button" id="admin-page-up-btn" class="rounded bg-slate-700 px-2 py-1 font-black" title="Переместить выше">↑</button>
+          <button type="button" id="admin-page-down-btn" class="rounded bg-slate-700 px-2 py-1 font-black" title="Переместить ниже">↓</button>
+        </span>
+        <button type="button" id="admin-sys-check-toggle-btn" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 border border-indigo-400/50 font-extrabold">🧪 Проверка систем</button>
         <button type="button" id="admin-change-pin-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔑 Сменить ПИН</button>
         <button type="button" id="admin-reset-data-btn" class="px-2.5 py-1 rounded-lg bg-rose-800 hover:bg-rose-700 font-bold">↺ Сбросить к исходным</button>
         <button type="button" id="admin-export-html-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-extrabold shadow">💾 Скачать HTML</button>
         <button type="button" id="admin-exit-btn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">Выйти из админки</button>
       </div>
+    </div>
+
+    <!-- Выдвижной блок проверки систем и презентации фонов погоды -->
+    <div id="admin-system-check-panel" class="hidden max-w-[1560px] mx-auto mt-2.5 pt-2.5 border-t border-slate-800 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="font-extrabold text-amber-300">🧪 Диагностика систем и стенд презентации (фон погоды, сигнал, табло, данные)</div>
+        <button type="button" id="admin-run-full-diag-btn" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black">
+          ▶ Запустить полную проверку систем
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-slate-300 font-bold mr-1">Фон погоды (презентация):</span>
+        <button type="button" data-demo-weather="rain" class="demo-weather-btn px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold">🌧️ Дождь</button>
+        <button type="button" data-demo-weather="snow" class="demo-weather-btn px-2.5 py-1 rounded-lg bg-cyan-800 hover:bg-cyan-700 text-white font-bold">❄️ Снег</button>
+        <button type="button" data-demo-weather="clear" class="demo-weather-btn px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold">☀️ Ясно</button>
+        <button type="button" data-demo-weather="auto" class="demo-weather-btn px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold">🌐 Авто (погода Актау)</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-slate-300 font-bold mr-1">Тесты модулей:</span>
+        <button type="button" id="admin-test-chime-now-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-200 font-bold">🔔 Звуковой сигнал</button>
+        <button type="button" id="admin-test-soon-glow-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 font-bold">🟢 Подсветка «Скоро рейс»</button>
+        <button type="button" id="admin-test-weather-api-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-bold">🌡️ Обновить API погоды</button>
+        <button type="button" id="admin-test-pdf-gen-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-purple-200 font-bold">📄 Тест генерации PDF</button>
+      </div>
+
+      <div id="admin-diag-report-box" class="hidden p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[11px] leading-relaxed"></div>
     </div>
   </div>
 
@@ -278,8 +352,8 @@
   <main id="page-home" class="page-section flex-1 p-3 sm:p-5 relative z-10">
     <div class="max-w-7xl mx-auto space-y-5">
 
-      <!-- Герой-блок (без талисмана) -->
-      <div class="rounded-3xl bg-gradient-to-br from-[#081c38] via-[#0f3460] to-[#0f766e] text-white p-5 sm:p-8 shadow-xl">
+      <!-- Герой-блок -->
+      <div class="rounded-3xl bg-gradient-to-br from-[#081c38]/95 via-[#0f3460]/95 to-[#0f766e]/95 text-white p-5 sm:p-8 shadow-xl backdrop-blur-sm">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div class="lg:col-span-7 space-y-3">
             <span id="hero-badge-text" data-editable-key="heroBadgeText" class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wide">
@@ -302,6 +376,12 @@
               </button>
               <button type="button" data-jump-tab="about" data-i18n="hero_btn_about" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-blue-100 text-xs sm:text-sm font-bold transition">
                 🏢 Компания туралы және байланыс
+              </button>
+              <button type="button" data-jump-tab="suburban" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black transition">
+                🚌 Пригородные маршруты →
+              </button>
+              <button type="button" data-jump-tab="intradistrict" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-blue-100 text-xs sm:text-sm font-bold transition">
+                🗺️ Внутрирайонные маршруты →
               </button>
             </div>
 
@@ -343,26 +423,26 @@
 
       <!-- Статистика парка -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
           <div data-editable-key="statBusesNum" class="text-2xl sm:text-3xl font-black text-teal-800">126</div>
           <div data-editable-key="statBusesLabel" class="text-xs font-semibold text-slate-600 mt-1">жаңа автобус / новых автобусов</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
           <div data-editable-key="statSuburbanNum" class="text-2xl sm:text-3xl font-black text-teal-800">6</div>
           <div data-editable-key="statSuburbanLabel" class="text-xs font-semibold text-slate-600 mt-1">қала маңы бағыты / пригородных</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
           <div data-editable-key="statInterNum" class="text-2xl sm:text-3xl font-black text-teal-800">8</div>
           <div data-editable-key="statInterLabel" class="text-xs font-semibold text-slate-600 mt-1">ауданаралық бағыт / межрайонных</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
           <div data-editable-key="statStaffNum" class="text-2xl sm:text-3xl font-black text-teal-800">150+</div>
           <div data-editable-key="statStaffLabel" class="text-xs font-semibold text-slate-600 mt-1">қызметкер мен жүргізуші / сотрудников</div>
         </div>
       </div>
 
       <!-- Подвижной состав и марки автобусов -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="fleet-section-title" data-editable-key="fleetSectionTitle" class="text-base sm:text-lg font-extrabold text-slate-900">
@@ -386,7 +466,7 @@
       </div>
 
       <!-- Интерактивный каталог маршрутов -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="routes-catalog-title" data-editable-key="routesCatalogTitle" class="text-base sm:text-lg font-extrabold text-slate-900">
@@ -442,24 +522,9 @@
         </div>
       </div>
 
-      <!-- Пригородные маршруты №103, №104, №107, №108, Акшукыр, Оймаша -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
-              🚏 Қала маңы маршруттары / Пригородные маршруты (№103, №104, №107, №108, Ақшұқыр, Оймаша)
-            </h2>
-            <p class="text-xs text-slate-500">
-              Тура және кері бағыттағы аялдамалар тізімі мен маршрут сызбасы (админ режимінде фотоны басып өз сызбаңызды жүктей аласыз).
-            </p>
-          </div>
-        </div>
-        <div id="suburban-routes-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
-      </div>
-
       <!-- Контакты ответственных организаций и блок «Забыли вещи?» -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-2.5">
           <h3 class="text-base font-extrabold text-slate-900">📞 Жауапты ұйымдардың байланыс нөмірлері / Контакты</h3>
           <div class="space-y-2 text-xs sm:text-sm text-slate-700">
             <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -477,7 +542,7 @@
           </div>
         </div>
 
-        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+        <div class="bg-amber-50/95 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm space-y-2.5">
           <h3 class="text-base font-extrabold text-amber-950">🎒 Автобуста заттарыңызды ұмытып кеттіңіз бе? / Забыли вещи?</h3>
           <p data-editable-key="lostItemsKz" class="text-xs sm:text-sm text-slate-800 leading-relaxed">
             <b>Қазақша:</b> Автобуста қалдырылған заттар үшін Әкімшілік жауапкершілік көтермейді. Жоғалған заттар бойынша автопарктің колл-орталығына хабарласыңыз: <b>8 777 550 26 66</b>.
@@ -491,9 +556,115 @@
     </div>
   </main>
 
-  <!-- ==================== СТРАНИЦА 2: ТАБЛО РАСПИСАНИЯ И ТАРИФОВ ==================== -->
+  <section id="page-suburban" class="page-section hidden flex-1 p-3 sm:p-5 relative z-10"><div class="max-w-6xl mx-auto space-y-5"><!-- Пригородные маршруты №103, №104, №107, №108, Акшукыр, Оймаша -->
+      <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-3">
+        <!-- Редактор остановок из Excel отображается только в режиме администратора -->
+        <div class="admin-only-block w-full space-y-3 pb-3 border-b border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+                📋 Текстовый режим остановок из Excel (№103, №104, №107, №108, Ақшұқыр, Оймаша)
+              </h2>
+              <p class="text-xs text-slate-500">
+                Выберите маршрут и вставьте названия остановок из Excel (каждая остановка с новой строки или скопированный столбец/строка).
+              </p>
+            </div>
+            <select id="excel-suburban-route-select" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900"></select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="space-y-1.5">
+              <label for="excel-forward-stops-textarea" class="block font-extrabold text-slate-800">
+                Прямое направление — вставьте остановки из Excel (по одной на строку):
+              </label>
+              <textarea id="excel-forward-stops-textarea" rows="7" spellcheck="false" placeholder="Сары базар&#10;28 мкр&#10;27 мкр&#10;14 мкр" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 font-sans text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-teal-600 outline-none"></textarea>
+            </div>
+            <div class="space-y-1.5">
+              <label for="excel-backward-stops-textarea" class="block font-extrabold text-slate-800">
+                Обратное направление — вставьте остановки из Excel (по одной на строку):
+              </label>
+              <textarea id="excel-backward-stops-textarea" rows="7" spellcheck="false" placeholder="Ақшұқыр (центр)&#10;Приморский&#10;14 мкр&#10;27 мкр&#10;28 мкр&#10;Сары базар" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 font-sans text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-blue-600 outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span id="excel-suburban-status" class="text-xs font-bold text-emerald-700"></span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="excel-clear-stops-btn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+                Очистить поля
+              </button>
+              <button type="button" id="excel-save-stops-btn" class="px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow transition">
+                💾 Сохранить список остановок
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-500">Выберите маршрут, чтобы посмотреть остановки и схему движения.</div>
+          <button type="button" id="admin-add-suburban-route-btn" class="admin-only-block px-3 py-2 rounded-xl bg-teal-700 text-white text-xs font-extrabold">＋ Добавить пригородный маршрут</button>
+        </div>
+        <div id="suburban-routes-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+
+      </div></section>
+<section id="page-intradistrict" class="page-section hidden flex-1 p-3 sm:p-5 relative z-10">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <div class="rounded-3xl bg-gradient-to-br from-[#081c38] via-[#123c63] to-[#0f766e] text-white p-5 sm:p-7 shadow-xl">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="inline-flex px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">Caspian Trans Corporation</span>
+          <h1 class="text-2xl sm:text-3xl font-black mt-2">Внутрирайонные маршруты компании</h1>
+          <p class="text-sm text-blue-100 mt-1">Маршруты по районам Мангистауской области. Список районов и рейсов можно расширять в административной панели.</p>
+        </div>
+        <button type="button" id="admin-add-intradistrict-route-btn" class="admin-only-block px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">＋ Добавить маршрут / район</button>
+      </div>
+    </div>
+    <div id="intradistrict-routes-groups" class="space-y-5"></div>
+    <p class="text-[11px] text-slate-500">Информация о расписании и тарифах публикуется после подтверждения перевозчиком.</p>
+  </div>
+</section>
+<section id="page-mail" class="page-section hidden flex-1 p-3 sm:p-5 relative z-10"><div class="max-w-6xl mx-auto space-y-3"><div id="mail-guest-gate" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 text-center space-y-2"><div class="text-base font-black text-slate-900">✉️ Внутренняя почта сотрудников</div><p class="text-xs text-slate-600">Почта доступна только авторизованным сотрудникам. Пассажирам вход не требуется.</p><button type="button" id="mail-gate-login-btn" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Войти как сотрудник</button></div>
+<!-- Модуль 4: Внутренняя почта сотрудников -->
+      <div id="cabinet-mail-module" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-slate-900">✉️ Внутренняя почта сотрудников (Входящие / Отправленные / Заявки)</h3>
+          <div class="flex gap-1.5">
+            <button type="button" id="mail-folder-inbox-btn" class="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold">Входящие</button>
+            <button type="button" id="mail-folder-sent-btn" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Отправленные</button>
+<button type="button" id="mail-folder-req-btn" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Заявки</button>
+          </div>
+        </div>
+        <form id="internal-mail-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Кому</label>
+            <select id="mail-recipient-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+              <option value="ALL">Всем сотрудникам</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Тема письма *</label>
+            <input type="text" id="mail-subject-input" required placeholder="Тема сообщения..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Вложение (PDF / Фото)</label>
+            <input type="file" id="mail-attachment-input" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="sm:col-span-3">
+            <textarea id="mail-body-input" rows="2" required placeholder="Текст письма..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+          </div>
+          <div class="sm:col-span-3 flex flex-wrap justify-end gap-2">
+            <button type="button" id="mail-outlook-send-btn" class="px-4 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold">✉️ Открыть в Outlook</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">Отправить во внутреннюю почту</button>
+          </div>
+        </form>
+        <div id="cabinet-mail-list" class="space-y-2 text-xs"></div>
+      </div>
+
+      </div></section>
+<!-- ==================== СТРАНИЦА 2: ТАБЛО РАСПИСАНИЯ И ТАРИФОВ ==================== -->
   <section id="page-board" class="page-section hidden flex-1 p-2 sm:p-4 relative z-10">
-    <div class="max-w-[1560px] mx-auto bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+    <div class="max-w-[1560px] mx-auto bg-white/95 rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
       <div class="bg-[#0b2545] text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 font-extrabold">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
@@ -547,7 +718,7 @@
   <!-- ==================== СТРАНИЦА 3: О КОМПАНИИ + СВЯЗАТЬСЯ С НАМИ ==================== -->
   <section id="page-about" class="page-section hidden flex-1 p-3 sm:p-5 relative z-10">
     <div class="max-w-5xl mx-auto space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h2 data-editable-key="aboutTitle" class="text-lg sm:text-2xl font-black text-slate-900">«Caspian Trans Corporation» ЖШС / ТОО «Caspian Trans Corporation»</h2>
           <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold">БИН: 230340006066</span>
@@ -556,12 +727,12 @@
           2023 жылы «Каспий Авто Парк» ЖШС (51%) және «Каспий» ӘКК» АҚ (49%) бірлесіп Маңғыстау облысында тұрақты қала маңы және ауданаралық жолаушылар тасымалын дамыту үшін «Caspian Trans Corporation» ЖШС-ін құрды.
         </p>
         <p data-editable-key="aboutBody2" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
-          Мекенжайы / Адрес: Қазақстан Республикасы, 130000, Маңғыстау облысы, Ақтау қаласы, 4А ықшам ауданы, 19 ғимарат. Ақтау технопаркі аумағында алғашқы метан газ құю станциясы (АГНКС) және 24/7 диспетчерлік орталық жұмыс істейді.
+          Мекенжайы / Адрес: Қазақстан Республикасы, 130000, Маңғыстау облысы, Ақтау қаласы, 4А ықшам ауданы, 19 ғимарат (БИН 230340006066). Ақтау технопаркі аумағында алғашқы метан газ құю станциясы (АГНКС) және 24/7 диспетчерлік орталық жұмыс істейді.
         </p>
       </div>
 
-      <!-- Форма «Связаться с нами» / Коммерческие предложения (перенесена в раздел О компании) -->
-      <div class="bg-white rounded-2xl border border-indigo-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <!-- Форма «Связаться с нами» / Коммерческие предложения -->
+      <div class="bg-white/95 rounded-2xl border border-indigo-200 p-5 sm:p-6 shadow-sm space-y-3">
         <div>
           <h3 class="text-base sm:text-lg font-extrabold text-slate-900">✉️ Бізбен байланысу / Связаться с нами (Коммерческие предложения)</h3>
           <p class="text-xs text-slate-500">
@@ -601,7 +772,7 @@
     <div class="max-w-5xl mx-auto space-y-5">
 
       <!-- Правила для пассажиров по Закону РК -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-2.5">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center gap-2">
           <span class="text-xl">📋</span>
           <h2 id="rules-heading-title" data-editable-key="rulesHeadingTitle" class="text-base sm:text-lg font-extrabold text-slate-900">
@@ -622,7 +793,7 @@
       </div>
 
       <!-- Проверка статуса заявки по номеру ИЛИ по ФИО и телефону -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
         <h3 class="text-base font-extrabold text-slate-900">🔎 Өтінім мәртебесін тексеру / Проверить статус заявки на возврат билета</h3>
         <p class="text-xs text-slate-500">Введите номер заявки (например, <b>R-123456</b>) <b>или</b> укажите ФИО пассажира и номер телефона, если забыли номер заявки.</p>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -637,7 +808,7 @@
       </div>
 
       <!-- Форма подачи заявки на возврат билета -->
-      <div class="bg-white rounded-2xl border border-blue-200 shadow-sm p-4 sm:p-5 space-y-3">
+      <div class="bg-white/95 rounded-2xl border border-blue-200 shadow-sm p-4 sm:p-5 space-y-3">
         <div>
           <h3 class="text-base sm:text-lg font-extrabold text-slate-900">🧾 Билетті қайтаруға өтінім / Заявка на возврат билета (справка-заявление на имя компании)</h3>
           <p class="text-xs text-slate-500">Выберите маршрут, затем отдельно направление (туда или обратно) — система покажет только актуальные рейсы выбранного направления из графика.</p>
@@ -676,11 +847,18 @@
             </select>
           </div>
           <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Категория тарифа *</label>
+            <select id="refund-tariff-type-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+              <option value="adult">Взрослый тариф</option>
+              <option value="child">Детский тариф</option>
+            </select>
+          </div>
+          <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Дата поездки *</label>
             <input type="date" id="refund-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Рейс и тариф (только для выбранного направления) *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Время рейса и тариф из графика *</label>
             <select id="refund-flight-tariff-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white"></select>
           </div>
           <div>
@@ -728,7 +906,7 @@
   <!-- ==================== СТРАНИЦА 5: РАБОТА У НАС ==================== -->
   <section id="page-careers" class="page-section hidden flex-1 p-3 sm:p-5 relative z-10">
     <div class="max-w-4xl mx-auto space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
+      <div class="bg-white/95 rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 text-xs font-extrabold">Карьера в ТОО «Caspian Trans Corporation»</span>
         <h2 data-editable-key="careersTitle" class="text-lg sm:text-2xl font-black text-slate-900">Бізбен бірге жұмыс істеу / Работа у нас</h2>
         <div id="careers-status-banner" class="p-3.5 rounded-xl border text-xs sm:text-sm"></div>
@@ -832,40 +1010,6 @@
             🔔 Проверить вокзальный сигнал
           </button>
         </div>
-      </div>
-
-      <!-- Модуль 4: Внутренняя почта сотрудников -->
-      <div id="cabinet-mail-module" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-base font-extrabold text-slate-900">✉️ Внутренняя почта сотрудников (Входящие / Отправленные / Заявки)</h3>
-          <div class="flex gap-1.5">
-            <button type="button" id="mail-folder-inbox-btn" class="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold">Входящие</button>
-            <button type="button" id="mail-folder-sent-btn" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Отправленные</button>
-          </div>
-        </div>
-        <form id="internal-mail-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Кому</label>
-            <select id="mail-recipient-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-              <option value="ALL">Всем сотрудникам</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Тема письма *</label>
-            <input type="text" id="mail-subject-input" required placeholder="Тема сообщения..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Вложение (PDF / Фото)</label>
-            <input type="file" id="mail-attachment-input" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white" />
-          </div>
-          <div class="sm:col-span-3">
-            <textarea id="mail-body-input" rows="2" required placeholder="Текст письма..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
-          </div>
-          <div class="sm:col-span-3 flex justify-end">
-            <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">Отправить письмо</button>
-          </div>
-        </form>
-        <div id="cabinet-mail-list" class="space-y-2 text-xs"></div>
       </div>
 
       <!-- Модуль 5: Управление сотрудниками и шаблонами ролей (только админ) -->
@@ -1056,8 +1200,22 @@
   <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) -->
   <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 max-w-sm px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-amber-400/60"></div>
 
+<footer id="site-personalization" class="no-print mt-auto border-t border-slate-300 bg-white/95 px-4 py-5 relative z-20">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div><div class="text-sm font-black text-slate-900">Настройка внешнего вида</div><p class="text-[11px] text-slate-500">Цветовая схема сохраняется только в этом браузере и не меняет сайт для других посетителей.</p></div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <label for="visitor-palette-select" class="font-bold text-slate-700">Палитра</label>
+      <select id="visitor-palette-select" class="rounded-lg border border-slate-300 px-2 py-2 bg-white text-slate-900">
+        <option value="default">Океаническая</option><option value="light">Светлая</option><option value="midnight">Ночная</option><option value="sand">Песочная</option><option value="mint">Мятная</option><option value="custom">Свой цвет</option>
+      </select>
+      <label for="visitor-bg-color" class="font-bold text-slate-700">Фон</label><input id="visitor-bg-color" type="color" value="#eef4f8" class="w-10 h-9 rounded border border-slate-300 p-1" />
+      <button type="button" id="visitor-theme-reset" class="rounded-lg bg-slate-900 text-white px-3 py-2 font-bold">Сбросить</button>
+    </div>
+  </div>
+</footer>
+
   <script>
-    var STORAGE_KEY = 'caspian_trans_unified_v7';
+    var STORAGE_KEY = 'caspian_trans_unified_v9';
     var REFUNDS_STORAGE_KEY = 'caspian_trans_refund_requests_v5';
     var STAFF_STORAGE_KEY = 'caspian_trans_staff_accounts_v3';
     var HR_APPS_STORAGE_KEY = 'caspian_trans_hr_apps_v3';
@@ -1151,7 +1309,7 @@
     ];
 
     var DEFAULT_STATE = {
-      companyLogo: 'https://placehold.co/120x120/081c38/ffffff?text=CTC',
+      companyLogo: './logoCTC.png',
       companyNameKz: '«Caspian Trans Corporation» ЖШС',
       companyNameRu: 'ТОО «Caspian Trans Corporation»',
       bannerSubtitle: 'ҚАЛА МАҢЫ ЖӘНЕ АУДАНАРАЛЫҚ БАҒЫТТАРДЫҢ ҚОЗҒАЛЫС КЕСТЕСІ МЕН ТАРИФТЕРІ • ГРАФИК ДВИЖЕНИЯ И ТАРИФЫ',
@@ -1204,48 +1362,96 @@
       ],
       suburbanRoutes: [
         {
-          code: 'Маршрут №103',
-          title: 'Актау — Ақшұқыр (прямое и обратное)',
-          forward: '1. Сары базар → 2. 28 мкр → 3. 27 мкр → 4. 14 мкр → 5. Приморский → 6. Ақшұқыр (центр)',
-          backward: '1. Ақшұқыр (центр) → 2. Приморский → 3. 14 мкр → 4. 27 мкр → 5. 28 мкр → 6. Сары базар',
-          photo: 'https://placehold.co/480x260/0f766e/ffffff?text=Route+103+Scheme'
+          id: 'sub_103',
+          routeLabel: '103-маршрут',
+          startStop: 'Ақтау',
+          endStop: 'Ақтау',
+          code: '103-маршрут',
+          title: 'Ақтау-Қызылтөбе-Ақтау',
+          forward: '1. Ақтау → 2. 28 мкр → 3. 27 мкр → 4. 14 мкр → 5. Приморский → 6. Қызылтөбе → 7. Ақтау',
+          backward: '1. Ақтау → 2. Қызылтөбе → 3. Приморский → 4. 14 мкр → 5. 27 мкр → 6. 28 мкр → 7. Ақтау',
+          photo: 'https://placehold.co/480x260/0f766e/ffffff?text=Route+103+Scheme',
+          xmlCode: ''
         },
         {
-          code: 'Маршрут №104',
-          title: 'Актау — Сайын Шапағатов (прямое и обратное)',
-          forward: '1. Сары базар → 2. 26 мкр → 3. 11 мкр → 4. 4 мкр → 5. Ақшұқыр → 6. Сайын Шапағатов',
-          backward: '1. Сайын Шапағатов → 2. Ақшұқыр → 3. 4 мкр → 4. 11 мкр → 5. 26 мкр → 6. Сары базар',
-          photo: 'https://placehold.co/480x260/0369a1/ffffff?text=Route+104+Scheme'
+          id: 'sub_104',
+          routeLabel: '104-маршрут',
+          startStop: 'Актау',
+          endStop: 'Актау',
+          code: '104-маршрут',
+          title: 'Актау - Атамекен - Актау',
+          forward: '1. Актау → 2. 26 мкр → 3. 11 мкр → 4. 4 мкр → 5. Атамекен → 6. Актау',
+          backward: '1. Актау → 2. Атамекен → 3. 4 мкр → 4. 11 мкр → 5. 26 мкр → 6. Актау',
+          photo: 'https://placehold.co/480x260/0369a1/ffffff?text=Route+104+Scheme',
+          xmlCode: ''
         },
         {
-          code: 'Маршрут №107',
-          title: 'Актау — Мұнайлы / Басқұдық (прямое и обратное)',
-          forward: '1. Сары базар → 2. 31 мкр → 3. Автодром → 4. Басқұдық → 5. Маңғыстау (станция)',
-          backward: '1. Маңғыстау (станция) → 2. Басқұдық → 3. Автодром → 4. 31 мкр → 5. Сары базар',
-          photo: 'https://placehold.co/480x260/1d4ed8/ffffff?text=Route+107+Scheme'
+          id: 'sub_107',
+          routeLabel: '107-маршрут',
+          startStop: 'Актау',
+          endStop: 'Мангыстау',
+          code: '107-маршрут',
+          title: 'Актау - Баскудык - Мангыстау',
+          forward: '1. Актау → 2. 31 мкр → 3. Автодром → 4. Баскудык → 5. Мангыстау',
+          backward: '1. Мангыстау → 2. Баскудык → 3. Автодром → 4. 31 мкр → 5. Актау',
+          photo: 'https://placehold.co/480x260/1d4ed8/ffffff?text=Route+107+Scheme',
+          xmlCode: ''
         },
         {
-          code: 'Маршрут №108',
-          title: 'Актау — Қызылтөбе / Дәулет (прямое и обратное)',
-          forward: '1. Сары базар → 2. 29 мкр → 3. Атамекен → 4. Қызылтөбе → 5. Дәулет',
-          backward: '1. Дәулет → 2. Қызылтөбе → 3. Атамекен → 4. 29 мкр → 5. Сары базар',
-          photo: 'https://placehold.co/480x260/0e7490/ffffff?text=Route+108+Scheme'
+          id: 'sub_108',
+          routeLabel: '108-маршрут',
+          startStop: 'Актау',
+          endStop: 'Актау',
+          code: '108-маршрут',
+          title: 'Актау - Акшукыр - Актау',
+          forward: '1. Актау → 2. 29 мкр → 3. Атамекен → 4. Акшукыр → 5. Актау',
+          backward: '1. Актау → 2. Акшукыр → 3. Атамекен → 4. 29 мкр → 5. Актау',
+          photo: 'https://placehold.co/480x260/0e7490/ffffff?text=Route+108+Scheme',
+          xmlCode: ''
         },
         {
-          code: 'Ақшұқыр (внутрипоселковый)',
-          title: 'Схема остановок с. Ақшұқыр',
-          forward: '1. Школа → 2. Мечеть → 3. Акимат → 4. Новые микрорайоны → 5. Трасса Актау – Форт-Шевченко',
-          backward: '1. Трасса Актау – Форт-Шевченко → 2. Новые микрорайоны → 3. Акимат → 4. Мечеть → 5. Школа',
-          photo: 'https://placehold.co/480x260/047857/ffffff?text=Akshukyr+Scheme'
+          id: 'sub_akshukyr',
+          routeLabel: '103-маршрут',
+          startStop: 'Актау',
+          endStop: 'Актау',
+          code: '103-маршрут',
+          title: 'Актау - Акшукыр - Актау',
+          forward: '1. Актау → 2. Приморский → 3. Акшукыр → 4. Актау',
+          backward: '1. Актау → 2. Акшукыр → 3. Приморский → 4. Актау',
+          photo: 'https://placehold.co/480x260/047857/ffffff?text=Akshukyr+Scheme',
+          xmlCode: ''
         },
         {
-          code: 'Оймаша',
-          title: 'Актау — Оймаша (прямое и обратное)',
-          forward: '1. Сары базар → 2. Промзона → 3. Поворот Оймаша → 4. Оймаша (конечная)',
-          backward: '1. Оймаша (конечная) → 2. Поворот Оймаша → 3. Промзона → 4. Сары базар',
-          photo: 'https://placehold.co/480x260/1e3a8a/ffffff?text=Oimasha+Scheme'
+          id: 'sub_oimasha',
+          routeLabel: '108-маршрут',
+          startStop: 'Актау',
+          endStop: 'Актау',
+          code: '108-маршрут',
+          title: 'Актау - Оймаша - Актау',
+          forward: '1. Актау → 2. Промзона → 3. Оймаша → 4. Актау',
+          backward: '1. Актау → 2. Оймаша → 3. Промзона → 4. Актау',
+          photo: 'https://placehold.co/480x260/1e3a8a/ffffff?text=Oimasha+Scheme',
+          xmlCode: ''
         }
       ],
+      intradistrictRoutes: [
+        {id:'intra_tup_1', region:'Тупкараганский район', code:'', title:'Акшукыр — Сайын-Шапагатов — Акшукыр', forward:['Акшукыр','Сайын-Шапагатов','Акшукыр'], backward:['Акшукыр','Сайын-Шапагатов','Акшукыр'], photo:''},
+        {id:'intra_tup_2', region:'Тупкараганский район', code:'', title:'Форт-Шевченко — Баутино — Аташ — Форт-Шевченко', forward:['Форт-Шевченко','Баутино','Аташ','Форт-Шевченко'], backward:['Форт-Шевченко','Аташ','Баутино','Форт-Шевченко'], photo:''},
+        {id:'intra_tup_3', region:'Тупкараганский район', code:'', title:'Форт-Шевченко — Кызылозен — Форт-Шевченко', forward:['Форт-Шевченко','Кызылозен','Форт-Шевченко'], backward:['Форт-Шевченко','Кызылозен','Форт-Шевченко'], photo:''},
+        {id:'intra_man_1', region:'Мангистауский район', code:'', title:'Шетпе — Шайыр — Шетпе', forward:['Шетпе','Шайыр','Шетпе'], backward:['Шетпе','Шайыр','Шетпе'], photo:''},
+        {id:'intra_man_2', region:'Мангистауский район', code:'', title:'Шетпе — Жангылды — Шетпе', forward:['Шетпе','Жангылды','Шетпе'], backward:['Шетпе','Жангылды','Шетпе'], photo:''},
+        {id:'intra_man_3', region:'Мангистауский район', code:'', title:'Шетпе — Шебір — Шетпе', forward:['Шетпе','Шебір','Шетпе'], backward:['Шетпе','Шебір','Шетпе'], photo:''},
+        {id:'intra_man_4', region:'Мангистауский район', code:'', title:'Шетпе — Кызан — Шетпе', forward:['Шетпе','Кызан','Шетпе'], backward:['Шетпе','Кызан','Шетпе'], photo:''},
+        {id:'intra_man_5', region:'Мангистауский район', code:'', title:'Шетпе — Онды — Шетпе', forward:['Шетпе','Онды','Шетпе'], backward:['Шетпе','Онды','Шетпе'], photo:''},
+        {id:'intra_man_6', region:'Мангистауский район', code:'', title:'Шетпе — Уштаган — Шетпе', forward:['Шетпе','Уштаган','Шетпе'], backward:['Шетпе','Уштаган','Шетпе'], photo:''},
+        {id:'intra_man_7', region:'Мангистауский район', code:'', title:'Шетпе — Сайотес — Шетпе', forward:['Шетпе','Сайотес','Шетпе'], backward:['Шетпе','Сайотес','Шетпе'], photo:''},
+        {id:'intra_man_8', region:'Мангистауский район', code:'', title:'Шетпе — Жармаш — Шетпе', forward:['Шетпе','Жармаш','Шетпе'], backward:['Шетпе','Жармаш','Шетпе'], photo:''},
+        {id:'intra_man_a1', region:'Мангистауский район', code:'А1', title:'Шетпе — Ауылішілік А1', forward:['Шетпе','Ауылішілік А1'], backward:['Ауылішілік А1','Шетпе'], photo:''},
+        {id:'intra_man_a2', region:'Мангистауский район', code:'А2', title:'Шетпе — Ауылішілік А2', forward:['Шетпе','Ауылішілік А2'], backward:['Ауылішілік А2','Шетпе'], photo:''},
+        {id:'intra_man_a3', region:'Мангистауский район', code:'А3', title:'Шетпе — Ауылішілік А3', forward:['Шетпе','Ауылішілік А3'], backward:['Ауылішілік А3','Шетпе'], photo:''},
+        {id:'intra_kar_1', region:'Каракиянский район', code:'', title:'Курык — ст. Жетибай — Мунайшы — Жетыбай', forward:['Курык','ст. Жетибай','Мунайшы','Жетыбай'], backward:['Жетыбай','Мунайшы','ст. Жетибай','Курык'], photo:''}
+      ],
+      pageOrder: ['home','board','about','rules','careers','suburban','intradistrict','mail'],
       routes: [
         {
           id: 'r1',
@@ -1297,7 +1503,7 @@
           inStartStop: 'Жетибай',
           photo: 'https://placehold.co/320x200/1d4ed8/ffffff?text=Zhetibay',
           outTimes: ['7:10', '10:00', '14:00', '17:10', '19:00', '—'],
-          inTimes: ['7:00', '10:00', '14:00', '17:00', '19:00', '—'],
+          inTimes: ['7:00', '10:00', '4:00', '17:00', '19:00', '—'],
           childCash: '200',
           childCard: '200',
           adultCash: '400',
@@ -1373,7 +1579,9 @@
     var activeImgTargetKey = null;
     var activeImgArrayMeta = null;
     var pendingCancelRefundId = null;
-    var currentWeatherFxType = 'none';
+    var currentWeatherFxType = 'snow';
+    var weatherPreviewOverride = null;
+    var selectedExcelSuburbanIdx = 0;
 
     try {
       var savedRaw = localStorage.getItem(STORAGE_KEY);
@@ -1387,6 +1595,9 @@
           }
         }
       }
+      if (!Array.isArray(appState.intradistrictRoutes)) appState.intradistrictRoutes = JSON.parse(JSON.stringify(DEFAULT_STATE.intradistrictRoutes));
+      if (!Array.isArray(appState.pageOrder)) appState.pageOrder = DEFAULT_STATE.pageOrder.slice();
+      if (Array.isArray(appState.suburbanRoutes)) appState.suburbanRoutes.forEach(function(r){ if (!r.region) r.region = 'Пригородные маршруты'; });
       var savedSound = localStorage.getItem(SOUND_PREF_KEY);
       if (savedSound === '0') soundEnabled = false;
       var savedLang = localStorage.getItem(LANG_MODE_KEY);
@@ -1456,7 +1667,6 @@
       } catch (e) {}
     }
 
-    // Вокзальный сигнал оповещения
     function playStationTone() {
       if (!soundEnabled) return;
       try {
@@ -1532,7 +1742,6 @@
       updateSoundButtonUi();
     }
 
-    // Анимированные осадки (снег / дождь) в реальном времени поверх фона
     function initWeatherParticlesEngine() {
       var canvas = document.getElementById('weather-fx-canvas');
       if (!canvas || !canvas.getContext) return;
@@ -1546,11 +1755,11 @@
       resize();
       window.addEventListener('resize', resize);
 
-      for (var i = 0; i < 65; i++) {
+      for (var i = 0; i < 85; i++) {
         particles.push({
           x: Math.random() * window.innerWidth,
           y: Math.random() * window.innerHeight,
-          r: 1.5 + Math.random() * 2.8,
+          r: 1.6 + Math.random() * 3.0,
           vy: 1 + Math.random() * 2.5,
           vx: -0.5 + Math.random()
         });
@@ -1562,24 +1771,24 @@
           for (var i = 0; i < particles.length; i++) {
             var p = particles[i];
             if (currentWeatherFxType === 'snow') {
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
               ctx.beginPath();
               ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
               ctx.fill();
               p.y += p.vy * 0.65;
               p.x += Math.sin(p.y * 0.02) * 0.6;
             } else {
-              ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
-              ctx.lineWidth = 1.3;
+              ctx.strokeStyle = 'rgba(29, 78, 216, 0.42)';
+              ctx.lineWidth = 1.4;
               ctx.beginPath();
               ctx.moveTo(p.x, p.y);
-              ctx.lineTo(p.x - 2, p.y + 11);
+              ctx.lineTo(p.x - 2.5, p.y + 12);
               ctx.stroke();
-              p.y += p.vy * 3.2;
+              p.y += p.vy * 3.4;
               p.x -= 0.7;
             }
             if (p.y > canvas.height) {
-              p.y = -10;
+              p.y = -12;
               p.x = Math.random() * canvas.width;
             }
             if (p.x < 0) p.x = canvas.width;
@@ -1607,18 +1816,22 @@
       else if (m === 12 && d === 16) holidayMsg = '🇰🇿 Тәуелсіздік күнімен! / С Днём Независимости РК!';
 
       var weatherDescTxt = (document.getElementById('aktau-weather-desc') && document.getElementById('aktau-weather-desc').textContent) || '';
-      var isRain = /дождь|ливень|rain/i.test(weatherDescTxt);
-      var isSnow = /снег|snow/i.test(weatherDescTxt);
+      var isRain = weatherPreviewOverride === 'rain' || (!weatherPreviewOverride && /дождь|ливень|rain/i.test(weatherDescTxt));
+      var isSnow = weatherPreviewOverride === 'snow' || (!weatherPreviewOverride && /снег|snow/i.test(weatherDescTxt));
+      var isClear = weatherPreviewOverride === 'clear';
 
       var bgColor = '#eef4f8';
       if (isRain) {
-        bgColor = '#dbeafe';
+        bgColor = '#bfdbfe';
         currentWeatherFxType = 'rain';
       } else if (isSnow) {
-        bgColor = '#e0f2fe';
+        bgColor = '#dbeafe';
         currentWeatherFxType = 'snow';
+      } else if (isClear) {
+        bgColor = '#fef9c3';
+        currentWeatherFxType = 'none';
       } else if (m === 12 || m === 1 || m === 2) {
-        bgColor = '#e0f2fe';
+        bgColor = '#dbeafe';
         currentWeatherFxType = 'snow';
       } else if (m >= 3 && m <= 5) {
         bgColor = '#dcfce7';
@@ -1632,10 +1845,71 @@
       }
       document.body.style.backgroundColor = bgColor;
 
+      var demoTag = weatherPreviewOverride ? (' [ДЕМО-ФОН: ' + weatherPreviewOverride.toUpperCase() + ']') : '';
       var subEl = document.getElementById('banner-subtitle');
       if (subEl) {
-        subEl.textContent = holidayMsg ? (holidayMsg + ' • ' + appState.bannerSubtitle) : appState.bannerSubtitle;
+        var baseSub = holidayMsg ? (holidayMsg + ' • ' + appState.bannerSubtitle) : appState.bannerSubtitle;
+        subEl.textContent = baseSub + demoTag;
       }
+    }
+
+    function setDemoWeatherMode(mode) {
+      if (mode === 'auto') {
+        weatherPreviewOverride = null;
+        fetchAktauWeather();
+        applySeasonalHolidayAndWeatherTheme();
+        showToast('Фон погоды переключён в автоматический режим (по Актау)');
+        return;
+      }
+      weatherPreviewOverride = mode;
+      var iconEl = document.getElementById('aktau-weather-icon');
+      var descEl = document.getElementById('aktau-weather-desc');
+      if (mode === 'rain') {
+        if (iconEl) iconEl.textContent = '🌧️';
+        if (descEl) descEl.textContent = 'Ақтау • дождь (демо)';
+        showToast('Активирован фон «Дождь» для презентации');
+      } else if (mode === 'snow') {
+        if (iconEl) iconEl.textContent = '❄️';
+        if (descEl) descEl.textContent = 'Ақтау • снег (демо)';
+        showToast('Активирован фон «Снег» для презентации');
+      } else if (mode === 'clear') {
+        if (iconEl) iconEl.textContent = '☀️';
+        if (descEl) descEl.textContent = 'Ақтау • ясно (демо)';
+        showToast('Активирован солнечный фон «Ясно» для презентации');
+      }
+      applySeasonalHolidayAndWeatherTheme();
+    }
+
+    function runFullSystemDiagnostics() {
+      var reportBox = document.getElementById('admin-diag-report-box');
+      if (!reportBox) return;
+      var checks = [];
+      var storageOk = false;
+      try {
+        localStorage.setItem('__ctc_diag_test__', '1');
+        localStorage.removeItem('__ctc_diag_test__');
+        storageOk = true;
+      } catch (e) {
+        storageOk = false;
+      }
+      checks.push('localStorage: ' + (storageOk ? 'OK' : 'ОШИБКА'));
+      checks.push('Маршрутов в расписании: ' + (appState.routes ? appState.routes.length : 0));
+      checks.push('Пригородных маршрутов: ' + (appState.suburbanRoutes ? appState.suburbanRoutes.length : 0));
+      checks.push('Заявок на возврат в памяти: ' + loadRefundRequests().length);
+      checks.push('Закрытых направлений сегодня: ' + loadActiveRoadClosures().length);
+      checks.push('Звук оповещений: ' + (soundEnabled ? 'ВКЛ' : 'ВЫКЛ'));
+      checks.push('Анимация фона: ' + currentWeatherFxType + (weatherPreviewOverride ? ' (демо: ' + weatherPreviewOverride + ')' : ' (авто)'));
+
+      var imgs = document.querySelectorAll('img');
+      var brokenImgs = 0;
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].complete && imgs[i].naturalWidth === 0) brokenImgs++;
+      }
+      checks.push('Изображений проверено: ' + imgs.length + (brokenImgs ? (' (незагруженных: ' + brokenImgs + ')') : ' (все загружены)'));
+
+      reportBox.classList.remove('hidden');
+      reportBox.textContent = checks.join('  |  ');
+      showToast('Полная проверка систем завершена');
     }
 
     function fetchAktauWeather() {
@@ -1657,7 +1931,7 @@
               descEl.textContent = 'Ақтау • дождь';
             } else if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) {
               if (iconEl) iconEl.textContent = '❄️';
-              descEl.textContent = 'Актау • снег';
+              descEl.textContent = 'Ақтау • снег';
             } else if (code >= 1 && code <= 3) {
               if (iconEl) iconEl.textContent = '⛅';
               descEl.textContent = 'Ақтау • облачно';
@@ -1689,7 +1963,6 @@
       var timeStr = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
       var months = ['янв.', 'фев.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сен.', 'окт.', 'ноя.', 'дек.'];
       var dateStr = pad(now.getDate()) + ' ' + months[now.getMonth()] + ' ' + now.getFullYear() + ' г.';
-
       var timeEl = document.getElementById('live-clock-time');
       var dateEl = document.getElementById('live-clock-date');
       if (timeEl) timeEl.textContent = timeStr;
@@ -1699,46 +1972,54 @@
       var closedDirKeys = loadActiveRoadClosures();
       var soonList = [];
       var closedNames = [];
-
-      var cells = document.querySelectorAll('[data-dep-time]');
+      var candidates = [];
+      var cells = document.querySelectorAll('#schedule-tbody [data-dep-time]');
       for (var i = 0; i < cells.length; i++) {
         var cell = cells[i];
         var dirKey = cell.getAttribute('data-dir-key');
         var rawTime = cell.getAttribute('data-dep-time');
         var dirLabel = cell.getAttribute('data-dir-label');
-        cell.classList.remove('cell-soon-departure', 'cell-closed-road');
-
+        cell.classList.remove('cell-soon-departure', 'cell-next-departure', 'cell-closed-road');
         if (closedDirKeys.indexOf(dirKey) !== -1) {
           cell.classList.add('cell-closed-road');
           if (closedNames.indexOf(dirLabel) === -1) closedNames.push(dirLabel);
           continue;
         }
-
         var depMins = parseMinutesFromTimeStr(rawTime);
-        if (depMins !== null) {
-          var diff = depMins - nowMins;
-          if (diff >= 0 && diff <= 15) {
-            cell.classList.add('cell-soon-departure');
-            soonList.push(dirLabel + ' (' + rawTime + ', через ' + diff + ' мин)');
-          }
+        if (depMins === null) continue;
+        var diff = depMins - nowMins;
+        if (diff < 0) diff += 1440; // следующий календарный день
+        candidates.push({cell:cell, diff:diff, time:rawTime, label:dirLabel});
+        if (diff <= 15) {
+          cell.classList.add('cell-soon-departure');
+          soonList.push(dirLabel + ' (' + rawTime + ', через ' + diff + ' мин)');
         }
+      }
+      candidates.sort(function(a,b){ return a.diff-b.diff; });
+      var nearest = candidates.length ? candidates[0] : null;
+      if (nearest) {
+        // Выделяем все ячейки с одинаковым ближайшим временем.
+        candidates.forEach(function(item) {
+          if (item.diff === nearest.diff) item.cell.classList.add('cell-next-departure');
+        });
       }
 
       var alertEl = document.getElementById('upcoming-alert-text');
       if (alertEl) {
         var parts = [];
-        if (closedNames.length > 0) {
-          parts.push('🚧 Дороги закрыты (рейсы не осуществляются): ' + closedNames.join(', '));
+        if (closedNames.length > 0) parts.push('🚧 Закрыты направления: ' + closedNames.join(', '));
+        if (nearest) {
+          parts.push('🟡 Ближайший рейс: ' + nearest.label + ' — ' + nearest.time + (nearest.diff === 0 ? ' (отправление сейчас)' : ' (через ' + nearest.diff + ' мин)'));
+        } else {
+          parts.push('Нет доступных рейсов в расписании.');
         }
         if (soonList.length > 0) {
-          parts.push('Скоро отправка (до 15 мин): ' + soonList.join(' • '));
+          parts.push('🟢 Скоро (до 15 мин): ' + soonList.join(' • '));
           var chimeKey = now.getHours() + ':' + now.getMinutes();
           if (lastChimeMinuteKey !== chimeKey) {
             lastChimeMinuteKey = chimeKey;
             playStationTone();
           }
-        } else {
-          parts.push('Ближайшие рейсы из г. Актау (Сары базар) и обратно выполняются по расписанию.');
         }
         alertEl.textContent = parts.join('   |   ');
       }
@@ -1779,6 +2060,134 @@
       if (tabId === 'admin_refunds') {
         renderAdminRefundsPage();
       }
+      if (tabId === 'suburban') {
+        renderSuburbanRoutes();
+      }
+      if (tabId === 'intradistrict') {
+        renderIntradistrictRoutes();
+      }
+      if (tabId === 'mail') {
+        var okMail = Boolean(currentStaffUser || isAdminAuthenticated);
+        var gate = document.getElementById('mail-guest-gate');
+        if (gate) gate.classList.toggle('hidden', okMail);
+        if (okMail) {
+          renderCabinet();
+        } else {
+          var mm = document.getElementById('cabinet-mail-module');
+          if (mm) mm.classList.add('hidden');
+        }
+      }
+    }
+
+
+    function renderIntradistrictRoutes() {
+      var host = document.getElementById('intradistrict-routes-groups');
+      if (!host) return;
+      var groups = {};
+      (appState.intradistrictRoutes || []).forEach(function(route, index) {
+        var region = route.region || 'Другие маршруты';
+        if (!groups[region]) groups[region] = [];
+        groups[region].push({route: route, index: index});
+      });
+      var html = '';
+      Object.keys(groups).forEach(function(region) {
+        html += '<section class="bg-white/95 rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg font-black text-slate-900">📍 ' + escapeHtml(region) + '</h2>' +
+          '<span class="text-[11px] text-slate-500">' + groups[region].length + ' маршрутов</span></div>' +
+          '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">';
+        groups[region].forEach(function(item) {
+          var r = item.route, i = item.index;
+          var f = Array.isArray(r.forward) ? r.forward : parseExcelStopsText(r.forward || '');
+          var b = Array.isArray(r.backward) ? r.backward : parseExcelStopsText(r.backward || '');
+          html += '<article class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 flex flex-col">' +
+            (r.photo ? '<img src="' + escapeHtml(r.photo) + '" alt="' + escapeHtml(r.title) + '" class="w-full h-36 object-cover" data-intra-photo-view="' + i + '">' :
+              '<div class="route-photo-placeholder text-xs">C T C · ROUTE</div>') +
+            '<div class="p-3.5 space-y-2 flex-1">' +
+            (r.code ? '<span class="inline-flex rounded-full bg-blue-100 text-blue-900 px-2 py-0.5 text-[10px] font-black">' + escapeHtml(r.code) + '</span>' : '') +
+            '<h3 class="font-black text-slate-900 text-sm">' + escapeHtml(r.title || 'Новый маршрут') + '</h3>' +
+            '<div class="text-[11px] text-slate-700"><b>Туда:</b> ' + escapeHtml(f.join(' → ')) + '</div>' +
+            '<div class="text-[11px] text-slate-700"><b>Обратно:</b> ' + escapeHtml(b.join(' → ')) + '</div>' +
+            '<div class="admin-only-block flex flex-wrap gap-1.5 pt-2">' +
+            '<button type="button" data-intra-edit="' + i + '" class="rounded-lg bg-blue-700 text-white px-2.5 py-1.5 text-[10px] font-bold">Изменить</button>' +
+            '<label class="rounded-lg bg-teal-700 text-white px-2.5 py-1.5 text-[10px] font-bold cursor-pointer">Фото<input type="file" accept="image/*" class="hidden" data-intra-photo-input="' + i + '"></label>' +
+            '<button type="button" data-intra-delete="' + i + '" class="rounded-lg bg-rose-100 text-rose-800 px-2.5 py-1.5 text-[10px] font-bold">Удалить</button>' +
+            '</div></div></article>';
+        });
+        html += '</div></section>';
+      });
+      if (!html) html = '<div class="rounded-2xl bg-white p-6 text-sm text-slate-500">Маршруты пока не добавлены.</div>';
+      host.innerHTML = html;
+    }
+
+    var PAGE_LABELS = {home:'Главная',board:'Расписание и тарифы',about:'О компании',rules:'Правила и возврат',careers:'Работа',suburban:'Пригородные маршруты',intradistrict:'Внутрирайонные маршруты',mail:'Почта'};
+    function applyPageOrder() {
+      var order = Array.isArray(appState.pageOrder) ? appState.pageOrder.slice() : DEFAULT_STATE.pageOrder.slice();
+      var known = Object.keys(PAGE_LABELS);
+      known.forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
+      order = order.filter(function(k){ return known.indexOf(k) >= 0; });
+      appState.pageOrder = order;
+      var nav = document.getElementById('site-main-nav');
+      var anchor = nav ? nav.querySelector('[data-page-tab="admin_refunds"]') : null;
+      order.forEach(function(key) {
+        var btn = nav && nav.querySelector('[data-page-tab="' + key + '"]');
+        if (btn && anchor) nav.insertBefore(btn, anchor);
+        else if (btn && nav) nav.appendChild(btn);
+        var page = document.getElementById('page-' + key);
+        if (page && page.parentNode) page.parentNode.appendChild(page);
+      });
+      var sel = document.getElementById('admin-page-order-select');
+      if (sel) {
+        var old = sel.value;
+        sel.innerHTML = order.map(function(k){return '<option value="' + k + '">' + escapeHtml(PAGE_LABELS[k]) + '</option>';}).join('');
+        if (order.indexOf(old) >= 0) sel.value = old;
+      }
+    }
+    function moveSelectedPage(direction) {
+      if (!isAdminAuthenticated) return;
+      var sel = document.getElementById('admin-page-order-select');
+      if (!sel) return;
+      var order = appState.pageOrder || DEFAULT_STATE.pageOrder.slice();
+      var idx = order.indexOf(sel.value), next = idx + direction;
+      if (idx < 0 || next < 0 || next >= order.length) return;
+      var temp = order[idx]; order[idx] = order[next]; order[next] = temp;
+      appState.pageOrder = order;
+      saveAppState(); applyPageOrder();
+      document.getElementById('admin-page-order-select').value = temp;
+      showToast('Порядок страниц сохранён');
+    }
+
+    function addSuburbanRoute() {
+      if (!isAdminAuthenticated) return;
+      var code = window.prompt('Номер или обозначение маршрута:', 'Новый маршрут');
+      if (code === null) return;
+      var title = window.prompt('Название маршрута (например: Актау — Атамекен — Актау):', '');
+      if (!title) return;
+      var forward = window.prompt('Остановки в прямом направлении через запятую:', '');
+      var backward = window.prompt('Остановки в обратном направлении через запятую:', '');
+      var region = window.prompt('Группа / направление:', 'Пригородные маршруты') || 'Пригородные маршруты';
+      appState.suburbanRoutes.push({
+        id:'sub_' + Date.now(), region:region, routeLabel:code, code:code, title:title,
+        startStop:'', endStop:'', forward: (forward || '').split(',').map(function(x){return x.trim();}).filter(Boolean).join(' → '),
+        backward:(backward || '').split(',').map(function(x){return x.trim();}).filter(Boolean).join(' → '),
+        photo:'', xmlCode:''
+      });
+      saveAppState(); renderSuburbanRoutes(); showToast('Пригородный маршрут добавлен');
+    }
+    function addIntradistrictRoute() {
+      if (!isAdminAuthenticated) return;
+      var region = window.prompt('Название района (можно создать новый):', 'Мангистауский район');
+      if (!region) return;
+      var code = window.prompt('Номер маршрута (необязательно):', '') || '';
+      var title = window.prompt('Название маршрута:', '');
+      if (!title) return;
+      var f = window.prompt('Остановки туда через запятую:', title);
+      var b = window.prompt('Остановки обратно через запятую:', (f || title).split(',').reverse().join(','));
+      appState.intradistrictRoutes.push({
+        id:'intra_' + Date.now(), region:region.trim(), code:code.trim(), title:title.trim(),
+        forward:(f || '').split(',').map(function(x){return x.trim();}).filter(Boolean),
+        backward:(b || '').split(',').map(function(x){return x.trim();}).filter(Boolean), photo:''
+      });
+      saveAppState(); renderIntradistrictRoutes(); showToast('Внутрирайонный маршрут добавлен');
     }
 
     function applyEditableFieldsToDom() {
@@ -1835,17 +2244,17 @@
         var active = i === selectedHomeRouteIndex;
         html += '<button type="button" data-select-home-route="' + i + '" class="text-left rounded-xl border p-2.5 transition flex items-center gap-2.5 ' +
           (active ? 'border-teal-700 bg-teal-50 ring-2 ring-teal-600/20' : 'border-slate-200 bg-white hover:border-teal-400') + '">' +
-          '<img src="' + escapeHtml(r.photo || 'https://placehold.co/120x80/0f766e/ffffff?text=Bus') + '" alt="" class="w-12 h-10 rounded-lg object-cover shrink-0 border border-slate-200" />' +
+          '<img src="' + escapeHtml(r.photo || appState.detailRoutePhoto) + '" alt="' + escapeHtml(r.outName) + '" class="w-12 h-10 rounded-lg object-cover border border-slate-200 shrink-0" />' +
           '<div class="min-w-0">' +
-            '<div class="font-extrabold text-xs text-slate-900 truncate">' + escapeHtml(r.outName) + '</div>' +
-            '<div class="text-[11px] text-slate-500 truncate">Взр.: ' + escapeHtml(r.adultCard) + ' ₸ • Дет.: ' + escapeHtml(r.childCard) + ' ₸</div>' +
+            '<div class="font-extrabold text-slate-900 text-xs truncate">' + escapeHtml(r.outName) + '</div>' +
+            '<div class="text-[10px] text-slate-500 truncate">Взрослый: ' + escapeHtml(r.adultCash) + ' ₸ • Детский: ' + escapeHtml(r.childCash) + ' ₸</div>' +
           '</div>' +
         '</button>';
       }
       grid.innerHTML = html;
 
-      var rSel = appState.routes[selectedHomeRouteIndex] || appState.routes[0];
-      if (rSel) {
+      var selRoute = appState.routes[selectedHomeRouteIndex] || appState.routes[0];
+      if (selRoute) {
         var dPhoto = document.getElementById('detail-route-photo');
         var dTitle = document.getElementById('detail-route-title');
         var dSub = document.getElementById('detail-route-sub');
@@ -1853,46 +2262,177 @@
         var dStops = document.getElementById('detail-route-stops');
         var dTimes = document.getElementById('detail-route-times');
 
-        if (dPhoto) dPhoto.src = rSel.photo || appState.detailRoutePhoto;
-        if (dTitle) dTitle.textContent = rSel.outName + ' / ' + rSel.inName;
-        if (dSub) dSub.textContent = 'Начальные остановки: ' + (rSel.outStartStop || 'Актау (Сары базар)') + ' ↔ ' + (rSel.inStartStop || '');
+        if (dPhoto) dPhoto.src = selRoute.photo || appState.detailRoutePhoto;
+        if (dTitle) dTitle.textContent = getOfficialRouteName(selRoute);
+        if (dSub) dSub.textContent = 'Прямое: ' + selRoute.outName + ' • Обратное: ' + selRoute.inName;
         if (dTariffs) {
-          dTariffs.innerHTML = '<div><b>Взрослый:</b> ' + escapeHtml(rSel.adultCard) + ' ₸ (нал. ' + escapeHtml(rSel.adultCash) + ' ₸)</div>' +
-            '<div><b>Детский:</b> ' + escapeHtml(rSel.childCard) + ' ₸ (нал. ' + escapeHtml(rSel.childCash) + ' ₸)</div>';
+          dTariffs.innerHTML =
+            '<div class="font-extrabold text-slate-900">Тарифы (₸)</div>' +
+            '<div class="text-slate-700">Взрослый: <b>' + escapeHtml(selRoute.adultCash) + ' ₸</b> (нал) / <b>' + escapeHtml(selRoute.adultCard) + ' ₸</b> (карта/QR)</div>' +
+            '<div class="text-slate-700">Детский: <b>' + escapeHtml(selRoute.childCash) + ' ₸</b> (нал) / <b>' + escapeHtml(selRoute.childCard) + ' ₸</b> (карта/QR)</div>';
         }
         if (dStops) {
-          dStops.innerHTML = '<div><b>Из Актау:</b> ' + escapeHtml(rSel.outStartStop || 'Актау (Сары базар)') + '</div>' +
-            '<div><b>Обратно:</b> ' + escapeHtml(rSel.inStartStop || '') + '</div>';
+          dStops.textContent = 'Из Актау: ' + (selRoute.outStartStop || 'Актау (Сары базар)') + ' • Обратно: ' + (selRoute.inStartStop || selRoute.inName);
         }
         if (dTimes) {
-          dTimes.innerHTML = '<div><b>Из Актау:</b> ' + escapeHtml((rSel.outTimes || []).filter(function(x) { return x && x !== '—'; }).join(', ')) + '</div>' +
-            '<div><b>Обратно:</b> ' + escapeHtml((rSel.inTimes || []).filter(function(x) { return x && x !== '—'; }).join(', ')) + '</div>';
+          var outList = (selRoute.outTimes || []).filter(function(t) { return t && t !== '—'; }).join(', ') || '—';
+          var inList = (selRoute.inTimes || []).filter(function(t) { return t && t !== '—'; }).join(', ') || '—';
+          dTimes.innerHTML =
+            '<div><b>Из Актау:</b> ' + escapeHtml(outList) + '</div>' +
+            '<div><b>Обратно:</b> ' + escapeHtml(inList) + '</div>';
         }
       }
     }
 
+    function getSuburbanOneWayTitle(sr, fwdList) {
+      if (sr && sr.customTitle) return sr.customTitle;
+      var presetTitles = {
+        sub_103: 'Ақтау-Қызылтөбе-Ақтау',
+        sub_104: 'Актау - Атамекен - Актау',
+        sub_107: 'Актау - Баскудык - Мангыстау',
+        sub_108: 'Актау - Акшукыр - Актау',
+        sub_akshukyr: 'Актау - Акшукыр - Актау',
+        sub_oimasha: 'Актау - Оймаша - Актау'
+      };
+      if (fwdList && fwdList.length >= 2) {
+        var firstStop = fwdList[0];
+        var lastStop = fwdList[fwdList.length - 1];
+        if (firstStop.toLowerCase() === lastStop.toLowerCase() && fwdList.length >= 3) {
+          var midStop = fwdList[Math.floor((fwdList.length - 1) / 2)];
+          return firstStop + ' - ' + midStop + ' - ' + lastStop;
+        }
+        return firstStop + ' - ' + lastStop;
+      }
+      return presetTitles[sr.id] || sr.title || '';
+    }
+
+    function buildSuburbanRouteXmlTemplate(sr) {
+      var rLabel = sr.routeLabel || sr.code || 'Маршрут';
+      var startStop = sr.startStop || 'Актау';
+      var endStop = sr.endStop || 'Актау';
+      return [
+        '<route id="' + (sr.id || 'sub_route') + '" name="' + rLabel + '">',
+        '  <title>' + (sr.code || rLabel) + ' — ' + (sr.title || '') + '</title>',
+        '  <description>' + rLabel + ': начальная остановка — ' + startStop + ', конечная остановка — ' + endStop + '.</description>',
+        '  <forward>' + (sr.forward || '') + '</forward>',
+        '  <backward>' + (sr.backward || '') + '</backward>',
+        '</route>'
+      ].join('\n');
+    }
+
+    function ensureSuburbanXmls() {
+      if (!Array.isArray(appState.suburbanRoutes)) return;
+      for (var i = 0; i < appState.suburbanRoutes.length; i++) {
+        var sr = appState.suburbanRoutes[i];
+        if (!sr.xmlCode || !sr.xmlCode.trim()) {
+          sr.xmlCode = buildSuburbanRouteXmlTemplate(sr);
+        }
+      }
+    }
+
+    function parseExcelStopsText(rawText) {
+      return String(rawText || '')
+        .split(/\r?\n/)
+        .map(function(line) {
+          var cell = line.split('\t')[0] || '';
+          return cell.replace(/^\s*\d+[\.\)]\s*/, '').replace(/^\s+|\s+$/g, '');
+        })
+        .filter(function(item) { return item.length > 0; });
+    }
+
+    function formatStopsListForExcelBox(stopsTextOrArr) {
+      if (Array.isArray(stopsTextOrArr)) {
+        return stopsTextOrArr.join('\n');
+      }
+      var str = String(stopsTextOrArr || '');
+      if (str.indexOf('\n') !== -1) {
+        return parseExcelStopsText(str).join('\n');
+      }
+      var parts = str.split(/\s*(?:→|->|;|,)\s*/);
+      return parts.map(function(p) {
+        return p.replace(/^\s*\d+[\.\)]\s*/, '').replace(/^\s+|\s+$/g, '');
+      }).filter(Boolean).join('\n');
+    }
+
+    function syncExcelSuburbanEditor() {
+      var sel = document.getElementById('excel-suburban-route-select');
+      var fwdTa = document.getElementById('excel-forward-stops-textarea');
+      var bwdTa = document.getElementById('excel-backward-stops-textarea');
+      if (!sel || !fwdTa || !bwdTa || !Array.isArray(appState.suburbanRoutes) || !appState.suburbanRoutes.length) return;
+
+      if (selectedExcelSuburbanIdx < 0 || selectedExcelSuburbanIdx >= appState.suburbanRoutes.length) {
+        selectedExcelSuburbanIdx = 0;
+      }
+
+      sel.innerHTML = appState.suburbanRoutes.map(function(sr, idx) {
+        var fwdList = parseExcelStopsText(formatStopsListForExcelBox(sr.forwardStopsArr || sr.forward || ''));
+        var shortTitle = getSuburbanOneWayTitle(sr, fwdList);
+        return '<option value="' + idx + '"' + (idx === selectedExcelSuburbanIdx ? ' selected' : '') + '>' +
+          escapeHtml((sr.code || sr.routeLabel) + ' — ' + shortTitle) +
+        '</option>';
+      }).join('');
+
+      var currentSr = appState.suburbanRoutes[selectedExcelSuburbanIdx];
+      fwdTa.value = formatStopsListForExcelBox(currentSr.forwardStopsArr || currentSr.forward || '');
+      bwdTa.value = formatStopsListForExcelBox(currentSr.backwardStopsArr || currentSr.backward || '');
+    }
+
+    function subEd(f, i) {
+      return isAdminAuthenticated ? ' contenteditable="true" data-sub-field="' + f + '" data-sub-i="' + i + '"' : '';
+    }
+
     function renderSuburbanRoutes() {
+      ensureSuburbanXmls();
+      syncExcelSuburbanEditor();
       var box = document.getElementById('suburban-routes-cards');
       if (!box) return;
       var html = '';
       for (var i = 0; i < appState.suburbanRoutes.length; i++) {
         var sr = appState.suburbanRoutes[i];
-        html += '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">' +
-          '<div class="flex items-center justify-between gap-2">' +
-            '<span class="px-2 py-0.5 rounded bg-blue-900 text-white font-extrabold text-[11px]">' + escapeHtml(sr.code) + '</span>' +
-            '<span class="font-bold text-slate-800 truncate">' + escapeHtml(sr.title) + '</span>' +
+        var fwdList = parseExcelStopsText(formatStopsListForExcelBox(sr.forwardStopsArr || sr.forward || ''));
+        var bwdList = parseExcelStopsText(formatStopsListForExcelBox(sr.backwardStopsArr || sr.backward || ''));
+
+        var routeCode = sr.code || sr.routeLabel || '';
+        var oneWayTitle = getSuburbanOneWayTitle(sr, fwdList);
+        var startStop = fwdList.length ? fwdList[0] : (sr.startStop || '');
+        var endStop = fwdList.length ? fwdList[fwdList.length - 1] : (sr.endStop || '');
+
+        var fwdHtml = fwdList.length
+          ? fwdList.map(function(st, idx) { return (idx + 1) + '. ' + escapeHtml(st); }).join(' → ')
+          : '—';
+        var bwdHtml = bwdList.length
+          ? bwdList.map(function(st, idx) { return (idx + 1) + '. ' + escapeHtml(st); }).join(' → ')
+          : '—';
+
+        html += '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 flex flex-col justify-between">' +
+          '<div class="space-y-1.5">' +
+            '<div class="text-[10px] font-bold uppercase tracking-wide text-teal-800">' + escapeHtml(sr.region || 'Пригородные маршруты') + '</div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="px-2.5 py-0.5 rounded bg-blue-900 text-amber-300 font-extrabold text-[11px]"' + subEd('code', i) + '>' + escapeHtml(routeCode) + '</span>' +
+              '<div class="admin-only-block gap-1"><button type="button" data-pick-excel-route="' + i + '" class="px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold text-[10px]">Excel</button><button type="button" data-suburban-delete="' + i + '" class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Удалить</button></div>' +
+            '</div>' +
+            '<div class="font-black text-slate-900 text-sm leading-snug"' + subEd('title', i) + '>' + escapeHtml(oneWayTitle) + '</div>' +
+(sr.note || isAdminAuthenticated ? '<div class="text-[11px] text-slate-600"' + subEd('note', i) + '>' + escapeHtml(sr.note || 'Описание маршрута…') + '</div>' : '') +
+            (startStop && endStop
+              ? ('<div class="text-[11px] font-semibold text-teal-900 bg-teal-50/80 border border-teal-100 rounded-lg px-2 py-1">' +
+                  'Начальная: <b>' + escapeHtml(startStop) + '</b> • Конечная: <b>' + escapeHtml(endStop) + '</b>' +
+                '</div>')
+              : '') +
+            '<div class="space-y-1 text-[11px] text-slate-700 pt-1">' +
+              '<div><b>Прямое (' + fwdList.length + '):</b> <span' + subEd('fwd', i) + '>' + fwdHtml + '</span></div>' +
+              '<div><b>Обратное (' + bwdList.length + '):</b> <span' + subEd('bwd', i) + '>' + bwdHtml + '</span></div>' +
+            '</div>' +
           '</div>' +
-          '<img src="' + escapeHtml(sr.photo) + '" data-suburban-img-idx="' + i + '" alt="Схема ' + escapeHtml(sr.code) + '" class="w-full h-28 object-cover rounded-lg border border-slate-300 cursor-pointer" title="В режиме админа нажмите для загрузки фото схемы" />' +
-          '<div class="space-y-1 text-[11px] text-slate-700">' +
-            '<div><b>Прямое направление:</b> ' + escapeHtml(sr.forward) + '</div>' +
-            '<div><b>Обратное направление:</b> ' + escapeHtml(sr.backward) + '</div>' +
-          '</div>' +
+        '<div class="pt-1 space-y-1">' +
+((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? '<img src="' + sr.photo + '" alt="Схема маршрута" data-sub-photo-view="' + i + '" class="w-full rounded-lg border border-slate-200 cursor-zoom-in" />' : '') +
+'<label class="admin-only-block inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold text-[10px] cursor-pointer">📷 ' + ((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? 'Заменить' : 'Загрузить') + ' фото схемы<input type="file" accept="image/*" class="hidden" data-sub-photo-input="' + i + '" /></label>' +
+((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? ' <button type="button" data-sub-photo-del="' + i + '" class="admin-only-block px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Удалить фото</button>' : '') +
+'</div>' +
         '</div>';
       }
       box.innerHTML = html;
     }
 
-    // Единая таблица: верхний ряд — Актау (Сары базар), нижний ряд — конечный/обратный пункт (например, Шетпе)
     function renderScheduleTable() {
       var tbody = document.getElementById('schedule-tbody');
       if (!tbody) return;
@@ -1933,7 +2473,8 @@
         var opts = '';
         for (var j = 0; j < appState.routes.length; j++) {
           var rt = appState.routes[j];
-          opts += '<option value="' + escapeHtml(rt.outName + ' / ' + rt.inName) + '">' + escapeHtml(rt.outName + ' / ' + rt.inName) + '</option>';
+          var fullRouteName = getOfficialRouteName(rt);
+          opts += '<option value="' + escapeHtml(fullRouteName) + '">' + escapeHtml(fullRouteName) + '</option>';
         }
         routeSel.innerHTML = opts;
         if (prevIdx < appState.routes.length) routeSel.selectedIndex = prevIdx;
@@ -1942,10 +2483,20 @@
       updateClockAndDepartures();
     }
 
-    // Выбор рейсов строго по выбранному маршруту И направлению (Туда или Обратно)
+    function getOfficialRouteName(rt) {
+      if (!rt) return '';
+      var outParts = String(rt.outName || '').split('-');
+      var dest = outParts.length > 1 ? outParts.slice(1).join('-').replace(/^\s+|\s+$/g, '') : '';
+      if (dest && dest.toLowerCase() !== 'актау') {
+        return 'Актау - ' + dest + ' - Актау';
+      }
+      return rt.outName + ' / ' + rt.inName;
+    }
+
     function populateRefundFlightTariffOptions() {
       var routeSel = document.getElementById('refund-route');
       var dirSel = document.getElementById('refund-direction-select');
+      var tariffTypeSel = document.getElementById('refund-tariff-type-select');
       var ftSel = document.getElementById('refund-flight-tariff-select');
       if (!routeSel || !ftSel) return;
       var idx = routeSel.selectedIndex >= 0 ? routeSel.selectedIndex : 0;
@@ -1954,28 +2505,41 @@
 
       var isOut = !dirSel || dirSel.value === 'out';
       if (dirSel && dirSel.options.length >= 2) {
-        dirSel.options[0].textContent = 'Туда: ' + r.outName;
-        dirSel.options[1].textContent = 'Обратно: ' + r.inName;
+        dirSel.options[0].textContent = r.outName;
+        dirSel.options[1].textContent = r.inName;
       }
+
+      var isChild = tariffTypeSel && tariffTypeSel.value === 'child';
+      var payTypeEl = document.getElementById('refund-payment-type');
+      var isCash = payTypeEl && payTypeEl.value.indexOf('Наличный') !== -1;
+      var tariffLabel = isChild ? 'Детский' : 'Взрослый';
+      var tariffPrice = isChild
+        ? (isCash ? r.childCash : r.childCard)
+        : (isCash ? r.adultCash : r.adultCard);
 
       var times = isOut ? (r.outTimes || []) : (r.inTimes || []);
       var dirName = isOut ? r.outName : r.inName;
+      var seenTimes = {};
       var html = '';
       var count = 0;
+
       for (var i = 0; i < times.length; i++) {
         var tv = String(times[i] || '').replace(/^\s+|\s+$/g, '');
-        if (!tv || tv === '—') continue;
+        if (!tv || tv === '—' || seenTimes[tv]) continue;
+        seenTimes[tv] = true;
         count++;
-        var raceNum = (i + 1) + '-рейс';
-        html += '<option value="' + escapeHtml(dirName + ' • ' + raceNum + ' (' + tv + ') • Взрослый ' + r.adultCard + ' ₸') + '">' +
-          escapeHtml(raceNum + ' — ' + tv + ' • Взрослый ' + r.adultCard + ' ₸') + '</option>';
-        html += '<option value="' + escapeHtml(dirName + ' • ' + raceNum + ' (' + tv + ') • Детский ' + r.childCard + ' ₸') + '">' +
-          escapeHtml(raceNum + ' — ' + tv + ' • Детский ' + r.childCard + ' ₸') + '</option>';
+        var fullValue = dirName + ' • Время ' + tv + ' • ' + tariffLabel + ' ' + tariffPrice + ' ₸';
+        var optionText = 'Рейс ' + tv + ' — ' + tariffLabel + ' ' + tariffPrice + ' ₸';
+        html += '<option value="' + escapeHtml(fullValue) + '">' + escapeHtml(optionText) + '</option>';
       }
-      ftSel.innerHTML = count > 0 ? html : '<option value="Взрослый ' + escapeHtml(r.adultCard) + ' ₸">Взрослый ' + escapeHtml(r.adultCard) + ' ₸</option>';
+
+      if (!count) {
+        var fallbackVal = dirName + ' • ' + tariffLabel + ' ' + tariffPrice + ' ₸';
+        html = '<option value="' + escapeHtml(fallbackVal) + '">' + escapeHtml(tariffLabel + ' тариф — ' + tariffPrice + ' ₸') + '</option>';
+      }
+      ftSel.innerHTML = html;
     }
 
-    // Возвраты билетов
     function loadRefundRequests() {
       try {
         var raw = localStorage.getItem(REFUNDS_STORAGE_KEY);
@@ -2022,7 +2586,6 @@
       w.document.close();
     }
 
-    // Генерация валидного PDF-файла (%PDF-1.4) без ошибок открытия в Adobe Reader / браузере
     function buildValidPdfBlob(lines) {
       var toAsciiSafe = function(str) {
         var map = {
@@ -2227,7 +2790,6 @@
       box.innerHTML = buildRefundCardsHtml(loadRefundRequests());
     }
 
-    // Сотрудники, роли и почта
     function loadStaffAccounts() {
       try {
         var raw = localStorage.getItem(STAFF_STORAGE_KEY);
@@ -2376,7 +2938,6 @@
         }
       }
 
-      // Диспетчерская: отдельно туда (Актау - Шетпе) и обратно (Шетпе - Актау)
       if (canDispatch) {
         var closedDirKeys = loadActiveRoadClosures();
         var rcBox = document.getElementById('road-closure-routes-box');
@@ -2399,7 +2960,6 @@
         }
       }
 
-      // Почта
       var staffList = loadStaffAccounts();
       var recipSel = document.getElementById('mail-recipient-select');
       if (recipSel) {
@@ -2415,8 +2975,13 @@
       var myUsername = currentStaffUser ? currentStaffUser.username : 'admin';
       var allMail = loadMailMessages();
       var filteredMail = allMail.filter(function(m) {
+        var rec = String(m.recipient || '');
+        var cat = m.sender === 'system' ? 'refunds' : (m.sender === 'external' ? 'admin' : (rec.indexOf('ROLE:') === 0 ? rec.slice(5) : ''));
+        var roleOk = isFullAdmin || (cat === 'refunds' && canRefunds) || (cat === 'hr' && canHr);
         if (currentMailFolder === 'sent') return m.sender === myUsername;
-        return m.recipient === 'ALL' || m.recipient === myUsername || isFullAdmin;
+        if (currentMailFolder === 'requests') return cat !== '' && roleOk;
+        if (cat !== '') return false;
+        return rec === 'ALL' || rec === myUsername || isFullAdmin;
       });
       var mailBox = document.getElementById('cabinet-mail-list');
       if (mailBox) {
@@ -2431,7 +2996,8 @@
               '<button type="button" data-mail-fs="' + idx + '" class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 font-bold">⛶ На весь экран</button>' +
               '<button type="button" data-mail-reply="' + idx + '" class="px-2 py-0.5 rounded bg-blue-700 text-white font-bold">↩ Ответить</button>' +
               '<button type="button" data-mail-fwd="' + idx + '" class="px-2 py-0.5 rounded bg-teal-700 text-white font-bold">↪ Переслать</button>' +
-              (m.attachmentData ? '<a href="' + m.attachmentData + '" download="' + escapeHtml(m.attachmentName || 'file') + '" class="px-2 py-0.5 rounded bg-indigo-700 text-white font-bold">📎 Вложение</a>' : '') +
+              '<button type="button" data-mail-print="' + idx + '" class="px-2 py-0.5 rounded bg-slate-700 text-white font-bold">🖨 Печать</button>' +
+(m.attachmentData ? '<a href="' + m.attachmentData + '" download="' + escapeHtml(m.attachmentName || 'file') + '" class="px-2 py-0.5 rounded bg-indigo-700 text-white font-bold">📎 Вложение</a>' : '') +
             '</div>' +
           '</div>';
         }).join('') : '<div class="text-slate-500">Писем в этой папке пока нет.</div>';
@@ -2498,7 +3064,7 @@
       renderScheduleTable();
       renderCabinet();
       var cur = document.querySelector('.page-section:not(.hidden)');
-      if (cur && (cur.id === 'page-admin_refunds' || (cur.id === 'page-cabinet' && !currentStaffUser))) {
+      if (cur && (cur.id === 'page-admin_refunds' || ((cur.id === 'page-cabinet' || cur.id === 'page-mail') && !currentStaffUser))) {
         switchPageTab('home');
       }
       showToast('Вы вышли из режима администратора');
@@ -2548,7 +3114,7 @@
         if (a.parentNode) a.parentNode.removeChild(a);
         try { URL.revokeObjectURL(url); } catch (e) {}
       }, 250);
-      showToast('Готовый файл index.html со всеми правками и логотипом скачан!');
+      showToast('Файл index.html со всеми изменениями и фотографиями скачан. Загрузите его на хостинг, чтобы опубликовать обновления всем посетителям.');
     }
 
     function readFileAsDataUrl(file, maxWidth, cb) {
@@ -2580,8 +3146,45 @@
       reader.readAsDataURL(file);
     }
 
-    // Привязка событий
+    document.getElementById('admin-add-suburban-route-btn').addEventListener('click', addSuburbanRoute);
+    document.getElementById('admin-add-intradistrict-route-btn').addEventListener('click', addIntradistrictRoute);
+    document.getElementById('admin-page-up-btn').addEventListener('click', function(){ moveSelectedPage(-1); });
+    document.getElementById('admin-page-down-btn').addEventListener('click', function(){ moveSelectedPage(1); });
+
     document.addEventListener('click', function(e) {
+      var intraEdit = e.target.closest('[data-intra-edit]');
+      if (intraEdit && isAdminAuthenticated) {
+        var ix = parseInt(intraEdit.getAttribute('data-intra-edit'),10), ir = appState.intradistrictRoutes[ix];
+        if (!ir) return;
+        var region = window.prompt('Район:', ir.region || '');
+        if (region === null) return;
+        var title = window.prompt('Название маршрута:', ir.title || '');
+        if (title === null) return;
+        var f = window.prompt('Остановки туда через запятую:', (ir.forward || []).join(', '));
+        if (f === null) return;
+        var b = window.prompt('Остановки обратно через запятую:', (ir.backward || []).join(', '));
+        if (b === null) return;
+        ir.region = region.trim(); ir.title = title.trim();
+        ir.forward = f.split(',').map(function(x){return x.trim();}).filter(Boolean);
+        ir.backward = b.split(',').map(function(x){return x.trim();}).filter(Boolean);
+        saveAppState(); renderIntradistrictRoutes(); return;
+      }
+      var intraDel = e.target.closest('[data-intra-delete]');
+      if (intraDel && isAdminAuthenticated) {
+        var di = parseInt(intraDel.getAttribute('data-intra-delete'),10);
+        if (window.confirm('Удалить этот внутрирайонный маршрут?')) {
+          appState.intradistrictRoutes.splice(di,1); saveAppState(); renderIntradistrictRoutes();
+        }
+        return;
+      }
+      var subDel = e.target.closest('[data-suburban-delete]');
+      if (subDel && isAdminAuthenticated) {
+        var sd = parseInt(subDel.getAttribute('data-suburban-delete'),10);
+        if (window.confirm('Удалить пригородный маршрут?')) {
+          appState.suburbanRoutes.splice(sd,1); saveAppState(); renderSuburbanRoutes();
+        }
+        return;
+      }
       var tabBtn = e.target.closest('[data-page-tab]');
       if (tabBtn) {
         switchPageTab(tabBtn.getAttribute('data-page-tab'));
@@ -2639,16 +3242,8 @@
           document.getElementById('global-image-picker').click();
           return;
         }
-        var subImg = e.target.closest('[data-suburban-img-idx]');
-        if (subImg) {
-          activeImgTargetKey = null;
-          activeImgArrayMeta = { arr: 'suburbanRoutes', idx: parseInt(subImg.getAttribute('data-suburban-img-idx'), 10) };
-          document.getElementById('global-image-picker').click();
-          return;
-        }
       }
 
-      // Обработка заявок на возврат (Принять / Выполнено / Отмена / Печать / Outlook)
       var refActionBtn = e.target.closest('[data-ref-action]');
       if (refActionBtn) {
         var act = refActionBtn.getAttribute('data-ref-action');
@@ -2669,12 +3264,20 @@
             }
             if (act === 'accept') {
               if (item.assignedTo && item.assignedTo !== actorLogin) {
-                var takeOver = window.confirm('Эту заявку уже принял сотрудник @' + item.assignedTo + '. Перехватить заявку в свою работу?');
-                if (!takeOver) return;
+                if (!item._confirmTakeOver) {
+                  item._confirmTakeOver = true;
+                  showToast('Заявку ведёт @' + item.assignedTo + '. Нажмите «Принять в работу» ещё раз для перехвата');
+                  return;
+                }
+                item._confirmTakeOver = false;
               }
+              if ((item.status === 'Возврат отменён' || item.wasPreviouslyRejected) && !item._confirmRetry) {
+                item._confirmRetry = true;
+                showToast('Ранее был отказ: «' + (item.cancelReason || item.previousRejectReason || '') + '». Нажмите ещё раз для повторного приёма');
+                return;
+              }
+              item._confirmRetry = false;
               if (item.status === 'Возврат отменён' || item.wasPreviouslyRejected) {
-                var okRetry = window.confirm('Внимание! До этого по заявке был отказ по причине: «' + (item.cancelReason || item.previousRejectReason || '') + '». Вы подтверждаете приём заявки заново?');
-                if (!okRetry) return;
                 item.wasPreviouslyRejected = true;
                 item.previousRejectReason = item.cancelReason || item.previousRejectReason;
               }
@@ -2699,7 +3302,6 @@
         return;
       }
 
-      // Почтовые кнопки
       var fsBtn = e.target.closest('[data-mail-fs]');
       if (fsBtn) {
         var mBox = document.getElementById('cabinet-mail-list');
@@ -2741,7 +3343,6 @@
         return;
       }
 
-      // Модерация сотрудников админом
       var appBtn = e.target.closest('[data-staff-approve]');
       if (appBtn) {
         var si = parseInt(appBtn.getAttribute('data-staff-approve'), 10);
@@ -2765,6 +3366,18 @@
           renderCabinet();
           showToast('Сотрудник удалён');
         }
+        return;
+      }
+
+      var pickExcelBtn = e.target.closest('[data-pick-excel-route]');
+      if (pickExcelBtn && isAdminAuthenticated) {
+        selectedExcelSuburbanIdx = parseInt(pickExcelBtn.getAttribute('data-pick-excel-route'), 10) || 0;
+        syncExcelSuburbanEditor();
+        var fwdEl = document.getElementById('excel-forward-stops-textarea');
+        if (fwdEl) {
+          fwdEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          fwdEl.focus();
+        }
       }
     });
 
@@ -2782,7 +3395,6 @@
         return;
       }
 
-      // Передача заявки другому сотруднику
       var trSel = e.target.closest('[data-ref-transfer]');
       if (trSel && trSel.value) {
         var refId = trSel.getAttribute('data-ref-transfer');
@@ -2801,7 +3413,6 @@
       }
     });
 
-    // Сохранение правок текста и ячеек таблицы
     document.addEventListener('blur', function(e) {
       if (!isAdminAuthenticated) return;
       var edEl = e.target.closest('[data-editable-key]');
@@ -2832,6 +3443,7 @@
     }, true);
 
     window.addEventListener('DOMContentLoaded', function() {
+      ensureSuburbanXmls();
       initWeatherParticlesEngine();
       applyLanguageUi();
       applyEditableFieldsToDom();
@@ -2855,7 +3467,6 @@
         }
       } catch (e) {}
 
-      // Подтверждение отмены возврата по шаблону
       document.getElementById('cancel-refund-modal-close').addEventListener('click', function() {
         document.getElementById('cancel-refund-modal').classList.add('hidden');
       });
@@ -2920,6 +3531,67 @@
       document.getElementById('admin-exit-btn').addEventListener('click', lockAdminMode);
       document.getElementById('admin-export-html-btn').addEventListener('click', exportStandaloneHtml);
 
+      document.getElementById('admin-sys-check-toggle-btn').addEventListener('click', function() {
+        var panel = document.getElementById('admin-system-check-panel');
+        if (panel) panel.classList.toggle('hidden');
+      });
+
+      document.getElementById('admin-run-full-diag-btn').addEventListener('click', runFullSystemDiagnostics);
+
+      var demoBtns = document.querySelectorAll('.demo-weather-btn');
+      for (var dw = 0; dw < demoBtns.length; dw++) {
+        demoBtns[dw].addEventListener('click', function() {
+          var mode = this.getAttribute('data-demo-weather');
+          setDemoWeatherMode(mode);
+        });
+      }
+
+      document.getElementById('admin-test-chime-now-btn').addEventListener('click', function() {
+        var prev = soundEnabled;
+        soundEnabled = true;
+        playStationTone();
+        soundEnabled = prev;
+        showToast('Вокзальный сигнал воспроизведён');
+      });
+
+      document.getElementById('admin-test-soon-glow-btn').addEventListener('click', function() {
+        switchPageTab('board');
+        var firstTimeCell = document.querySelector('#schedule-tbody td[data-dep-time]');
+        if (firstTimeCell) {
+          firstTimeCell.classList.toggle('cell-soon-departure');
+          showToast('Переключена тестовая подсветка ближайшего рейса на табло');
+        }
+      });
+
+      document.getElementById('admin-test-weather-api-btn').addEventListener('click', function() {
+        weatherPreviewOverride = null;
+        fetchAktauWeather();
+        showToast('Запрошены актуальные данные погоды г. Актау');
+      });
+
+      document.getElementById('admin-test-pdf-gen-btn').addEventListener('click', function() {
+        var sample = {
+          code: 'R-TEST01',
+          name: 'Тестовый Пассажир',
+          phone: '+7 700 000 00 00',
+          ticketNumber: 'TK-000001',
+          idDoc: '000000000',
+          iin: '000000000000',
+          route: 'Актау - Шетпе - Актау',
+          directionLabel: 'Актау - Шетпе',
+          date: getTodayDateString(),
+          flightTariff: 'Актау - Шетпе • Время 7:00 • Взрослый 700 ₸',
+          paymentType: 'Безналичный / Карта / QR',
+          reason: 'Проверка формирования PDF',
+          pdfName: 'test.pdf',
+          receiptName: 'receipt.png',
+          status: 'Тест',
+          createdAt: new Date().toLocaleString('ru-RU')
+        };
+        downloadPassengerRefundPdf(sample);
+        showToast('Тестовый PDF-файл заявки сформирован и скачан');
+      });
+
       document.getElementById('admin-change-pin-btn').addEventListener('click', function() {
         var np = window.prompt('Введите новый ПИН-код администратора (минимум 4 символа):');
         if (np && np.length >= 4) {
@@ -2929,17 +3601,21 @@
       });
 
       document.getElementById('admin-reset-data-btn').addEventListener('click', function() {
-        if (window.confirm('Сбросить все тексты, картинки и расписание к исходным данным?')) {
-          appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-          saveAppState();
-          applyEditableFieldsToDom();
-          renderBusModels();
-          renderHomeRoutes();
-          renderSuburbanRoutes();
-          renderScheduleTable();
-          renderCareersSection();
-          showToast('Исходные данные восстановлены');
+        if (!document.getElementById('admin-reset-data-btn').dataset.armed) {
+          document.getElementById('admin-reset-data-btn').dataset.armed = '1';
+          showToast('Нажмите «↺ Сбросить к исходным» ещё раз для подтверждения');
+          return;
         }
+        document.getElementById('admin-reset-data-btn').dataset.armed = '';
+        appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveAppState();
+        applyEditableFieldsToDom();
+        renderBusModels();
+        renderHomeRoutes();
+        renderSuburbanRoutes();
+        renderScheduleTable();
+        renderCareersSection();
+        showToast('Исходные данные восстановлены');
       });
 
       document.getElementById('admin-add-route-btn').addEventListener('click', function() {
@@ -3018,11 +3694,45 @@
         showToast('Погода г. Актау обновлена');
       });
 
-      // Смена маршрута ИЛИ направления в форме возврата -> точный список рейсов
       document.getElementById('refund-route').addEventListener('change', populateRefundFlightTariffOptions);
       document.getElementById('refund-direction-select').addEventListener('change', populateRefundFlightTariffOptions);
+      document.getElementById('refund-tariff-type-select').addEventListener('change', populateRefundFlightTariffOptions);
+      document.getElementById('refund-payment-type').addEventListener('change', populateRefundFlightTariffOptions);
 
-      // Отправка формы возврата билета
+      document.getElementById('excel-suburban-route-select').addEventListener('change', function() {
+        selectedExcelSuburbanIdx = parseInt(this.value, 10) || 0;
+        document.getElementById('excel-suburban-status').textContent = '';
+        syncExcelSuburbanEditor();
+      });
+
+      document.getElementById('excel-clear-stops-btn').addEventListener('click', function() {
+        document.getElementById('excel-forward-stops-textarea').value = '';
+        document.getElementById('excel-backward-stops-textarea').value = '';
+        document.getElementById('excel-suburban-status').textContent = 'Поля очищены. Вставьте названия остановок из Excel.';
+      });
+
+      document.getElementById('excel-save-stops-btn').addEventListener('click', function() {
+        var sr = appState.suburbanRoutes[selectedExcelSuburbanIdx];
+        if (!sr) return;
+        var fwdArr = parseExcelStopsText(document.getElementById('excel-forward-stops-textarea').value);
+        var bwdArr = parseExcelStopsText(document.getElementById('excel-backward-stops-textarea').value);
+        sr.forwardStopsArr = fwdArr;
+        sr.backwardStopsArr = bwdArr;
+        sr.forward = fwdArr.map(function(st, i) { return (i + 1) + '. ' + st; }).join(' → ');
+        sr.backward = bwdArr.map(function(st, i) { return (i + 1) + '. ' + st; }).join(' → ');
+        if (fwdArr.length) {
+          sr.startStop = fwdArr[0];
+          sr.endStop = fwdArr[fwdArr.length - 1];
+        }
+        sr.title = getSuburbanOneWayTitle(sr, fwdArr);
+        sr.xmlCode = buildSuburbanRouteXmlTemplate(sr);
+        saveAppState();
+        renderSuburbanRoutes();
+        document.getElementById('excel-suburban-status').textContent =
+          'Сохранено для ' + sr.code + ': прямое (' + fwdArr.length + ' ост.), обратное (' + bwdArr.length + ' ост.).';
+        showToast('Список остановок из Excel сохранён');
+      });
+
       document.getElementById('refund-request-form').addEventListener('submit', function(ev) {
         ev.preventDefault();
         var name = document.getElementById('refund-name').value.replace(/^\s+|\s+$/g, '');
@@ -3098,7 +3808,7 @@
             mailList.unshift({
               sender: 'system',
               senderName: 'Система возврата билетов',
-              recipient: 'ALL',
+              recipient: 'ROLE:refunds',
               subject: 'Новая заявка на возврат ' + code + ' (' + directionLabel + ')',
               body: buildCertificateTextForRefund(rec),
               createdAt: rec.createdAt
@@ -3113,7 +3823,6 @@
         });
       });
 
-      // Подробная проверка статуса заявки + кнопка «Исправить ошибку и отправить заново»
       document.getElementById('lookup-status-btn').addEventListener('click', function() {
         var codeQ = document.getElementById('lookup-code-input').value.replace(/^\s+|\s+$/g, '').toUpperCase();
         var nameQ = document.getElementById('lookup-name-input').value.replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -3154,7 +3863,6 @@
         renderPassengerReceiptCard(found);
       });
 
-      // Форма «Связаться с нами» (в разделе О компании) + отправка на Outlook
       document.getElementById('contact-company-form').addEventListener('submit', function(ev) {
         ev.preventDefault();
         var sName = document.getElementById('contact-sender-name').value.replace(/^\s+|\s+$/g, '');
@@ -3168,7 +3876,7 @@
           mails.unshift({
             sender: 'external',
             senderName: sName + ' (' + sReach + ')',
-            recipient: 'ALL',
+            recipient: 'ROLE:admin',
             subject: 'Обращение / КП с сайта от ' + sName,
             body: fullMsg,
             attachmentName: cPdf ? cPdf.name : '',
@@ -3183,7 +3891,6 @@
         });
       });
 
-      // Отклик на вакансию («Работа у нас»)
       document.getElementById('career-apply-form').addEventListener('submit', function(ev) {
         ev.preventDefault();
         var cName = document.getElementById('career-name').value.replace(/^\s+|\s+$/g, '');
@@ -3235,7 +3942,6 @@
         document.getElementById('test-chime-btn').click();
       });
 
-      // Внутренняя почта
       document.getElementById('mail-folder-inbox-btn').addEventListener('click', function() {
         currentMailFolder = 'inbox';
         this.className = 'px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold';
@@ -3247,6 +3953,19 @@
         this.className = 'px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold';
         document.getElementById('mail-folder-inbox-btn').className = 'px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold';
         renderCabinet();
+      });
+
+      document.getElementById('mail-outlook-send-btn').addEventListener('click', function() {
+        var subj = document.getElementById('mail-subject-input').value.trim();
+        var body = document.getElementById('mail-body-input').value.trim();
+        if (!subj || !body) { showToast('Заполните тему и текст письма'); return; }
+        var recipient = document.getElementById('mail-recipient-select').value;
+        var to = COMPANY_OUTLOOK_EMAIL;
+        var cc = IT_OUTLOOK_EMAIL;
+        var subject = encodeURIComponent(subj);
+        var text = encodeURIComponent(body + '\n\nОтправитель: ' + (currentStaffUser ? currentStaffUser.fullName : 'Администратор') + (recipient !== 'ALL' ? '\nВнутренний адресат: ' + recipient : '\nАдресат: всем сотрудникам'));
+        window.location.href = 'mailto:' + to + '?cc=' + cc + '&subject=' + subject + '&body=' + text;
+        showToast('Открываем почтовую программу. Вложение добавьте в ней вручную.');
       });
 
       document.getElementById('internal-mail-form').addEventListener('submit', function(ev) {
@@ -3278,7 +3997,6 @@
         document.getElementById('mail-fullscreen-modal').classList.add('hidden');
       });
 
-      // Создание сотрудника админом + шаблоны ролей
       document.getElementById('admin-create-staff-btn').addEventListener('click', function() {
         var fn = document.getElementById('admin-create-fullname').value.replace(/^\s+|\s+$/g, '');
         var pos = document.getElementById('admin-create-pos').value.replace(/^\s+|\s+$/g, '');
@@ -3336,7 +4054,6 @@
         document.getElementById('admin-create-perm-dispatch').checked = Boolean(t.dispatch);
       });
 
-      // Модальное окно Входа / Регистрации / Профиля сотрудника
       document.getElementById('auth-open-btn').addEventListener('click', function() {
         var modal = document.getElementById('auth-modal');
         var profBox = document.getElementById('staff-profile-box');
@@ -3457,7 +4174,7 @@
         for (var i = 0; i < list.length; i++) {
           if (list[i].username === currentStaffUser.username) {
             list[i].password = newPw;
-            currentStaffUser = list[i];
+            currentStaffUser.password = newPw;
             break;
           }
         }
@@ -3471,17 +4188,191 @@
         switchPageTab('cabinet');
       });
 
-      function logoutStaff() {
+      function doStaffLogout() {
         currentStaffUser = null;
+        document.body.classList.remove('is-staff');
         document.getElementById('auth-modal').classList.add('hidden');
-        renderCabinet();
-        switchPageTab('home');
-        showToast('Вы вышли из аккаунта сотрудника');
+        if (isAdminAuthenticated) {
+          lockAdminMode();
+        } else {
+          syncAuthHeaderButton();
+          var cur = document.querySelector('.page-section:not(.hidden)');
+          if (cur && cur.id === 'page-cabinet') switchPageTab('home');
+      else if (cur && cur.id === 'page-mail') switchPageTab('mail');
+          showToast('Вы вышли из аккаунта');
+        }
       }
 
-      document.getElementById('profile-logout-btn').addEventListener('click', logoutStaff);
-      document.getElementById('cabinet-logout-btn').addEventListener('click', logoutStaff);
+      document.getElementById('profile-logout-btn').addEventListener('click', doStaffLogout);
+      document.getElementById('cabinet-logout-btn').addEventListener('click', doStaffLogout);
+
+            document.getElementById('mail-gate-login-btn').addEventListener('click', function() {
+        document.getElementById('auth-open-btn').click();
+      });
+      function syncMailFolderBtns() {
+        [['inbox', 'mail-folder-inbox-btn'], ['sent', 'mail-folder-sent-btn'], ['requests', 'mail-folder-req-btn']].forEach(function(x) {
+          var b = document.getElementById(x[1]);
+          if (b) b.className = 'px-3 py-1 rounded-lg text-xs font-bold ' + (currentMailFolder === x[0] ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700');
+        });
+      }
+      document.getElementById('mail-folder-req-btn').addEventListener('click', function() {
+        currentMailFolder = 'requests';
+        renderCabinet();
+        syncMailFolderBtns();
+      });
+      ['mail-folder-inbox-btn', 'mail-folder-sent-btn'].forEach(function(id) {
+        document.getElementById(id).addEventListener('click', function() { setTimeout(syncMailFolderBtns, 0); });
+      });
+      document.addEventListener('focusout', function(e) {
+        var el = e.target.closest && e.target.closest('[data-sub-field]');
+        if (!el || !isAdminAuthenticated) return;
+        var i = parseInt(el.getAttribute('data-sub-i'), 10);
+        var f = el.getAttribute('data-sub-field');
+        var sr = appState.suburbanRoutes[i];
+        if (!sr) return;
+        var txt = el.textContent.replace(/\s+/g, ' ').trim();
+        if (f === 'code') sr.code = txt;
+        else if (f === 'title') sr.customTitle = txt;
+        else if (f === 'note') sr.note = (txt === 'Описание маршрута…') ? '' : txt;
+        else {
+          var arr = el.textContent.split(/→|\n|;/).map(function(x) { return x.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean);
+          if (f === 'fwd') sr.forwardStopsArr = arr; else sr.backwardStopsArr = arr;
+          el.textContent = arr.map(function(st, k) { return (k + 1) + '. ' + st; }).join(' → ');
+          var cnt = el.previousElementSibling;
+          if (cnt) cnt.textContent = (f === 'fwd' ? 'Прямое (' : 'Обратное (') + arr.length + '):';
+        }
+        saveAppState();
+      });
+      // ===== ДОБАВЛЕНО: фото схем, печать писем, автоподбор шрифта =====
+      function hasPh(u) { return !!u && u.indexOf('placehold.co') < 0; }
+      document.addEventListener('change', function(e) {
+        var intraInp = e.target.closest && e.target.closest('[data-intra-photo-input]');
+        if (intraInp && isAdminAuthenticated) {
+          var ii = parseInt(intraInp.getAttribute('data-intra-photo-input'), 10);
+          readFileAsDataUrl(intraInp.files[0], 1400, function(url) {
+            if (!url || !appState.intradistrictRoutes[ii]) return;
+            appState.intradistrictRoutes[ii].photo = url;
+            saveAppState(); renderIntradistrictRoutes();
+            showToast('Фото маршрута сохранено в данных сайта');
+          });
+          return;
+        }
+        var inp = e.target.closest && e.target.closest('[data-sub-photo-input]');
+        if (!inp) return;
+        var i = parseInt(inp.getAttribute('data-sub-photo-input'), 10);
+        readFileAsDataUrl(inp.files[0], 1100, function(url) {
+          if (!url) return;
+          appState.suburbanRoutes[i].photo = url;
+          saveAppState();
+          renderSuburbanRoutes();
+          showToast('Фото схемы маршрута сохранено');
+        });
+      });
+      document.addEventListener('click', function(e) {
+        var intraPhoto = e.target.closest && e.target.closest('[data-intra-photo-view]');
+        if (intraPhoto) {
+          var iov = document.createElement('div');
+          iov.className = 'fixed inset-0 z-[90] bg-slate-950/90 flex items-center justify-center p-3 cursor-zoom-out';
+          iov.innerHTML = '<img src="' + intraPhoto.src + '" style="max-width:100%;max-height:100%;object-fit:contain" />';
+          iov.onclick = function(){ iov.remove(); };
+          document.body.appendChild(iov); return;
+        }
+        var del = e.target.closest && e.target.closest('[data-sub-photo-del]');
+        if (del) {
+          var di = parseInt(del.getAttribute('data-sub-photo-del'), 10);
+          delete appState.suburbanRoutes[di].photo;
+          saveAppState();
+          renderSuburbanRoutes();
+          return;
+        }
+        var v = e.target.closest && e.target.closest('[data-sub-photo-view]');
+        if (v) {
+          var ov = document.createElement('div');
+          ov.className = 'fixed inset-0 z-[90] bg-slate-950/90 flex items-center justify-center p-3 cursor-zoom-out';
+          ov.innerHTML = '<img src="' + v.src + '" style="max-width:100%;max-height:100%;object-fit:contain" />';
+          ov.onclick = function() { ov.remove(); };
+          document.body.appendChild(ov);
+          return;
+        }
+        var pb = e.target.closest && e.target.closest('[data-mail-print]');
+        if (pb) {
+          var box = document.getElementById('cabinet-mail-list');
+          var m = ((box && box._renderedMessages) || [])[parseInt(pb.getAttribute('data-mail-print'), 10)];
+          if (!m) return;
+          var w = window.open('', '_blank');
+          if (!w) { showToast('Разрешите всплывающие окна для печати'); return; }
+          w.document.write('<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>' + escapeHtml(m.subject) + '</title><style>@page{size:A4;margin:15mm}body{font:14px/1.5 Arial,sans-serif}</style></head><body><h2>' + escapeHtml(m.subject) + '</h2><p>От: ' + escapeHtml(m.senderName || m.sender) + '<br>Дата: ' + escapeHtml(m.createdAt) + '</p><p style="white-space:pre-wrap">' + escapeHtml(m.body) + '</p>' + (m.attachmentName ? '<p>Вложение: ' + escapeHtml(m.attachmentName) + '</p>' : '') + '</body></html>');
+          w.document.close();
+          setTimeout(function() { w.focus(); w.print(); }, 400);
+        }
+      });
+      (function() {
+        var H0 = new WeakMap();
+        var st = document.createElement('style');
+        st.textContent = '[contenteditable="true"]{overflow-wrap:anywhere;max-width:100%}td,th{overflow-wrap:anywhere}';
+        document.head.appendChild(st);
+        function boxOf(el) { return el.closest('td,th') || el; }
+        document.addEventListener('focusin', function(e) {
+          if (!e.target.isContentEditable) return;
+          var b = boxOf(e.target);
+          if (!H0.has(b)) H0.set(b, b.getBoundingClientRect().height);
+        }, true);
+        document.addEventListener('input', function(e) {
+          var el = e.target;
+          if (!el.isContentEditable) return;
+          var b = boxOf(el), h0 = H0.get(b);
+          if (!h0 || getComputedStyle(el).display === 'inline') return;
+          el.style.fontSize = '';
+          var f0 = parseFloat(getComputedStyle(el).fontSize), fs = f0;
+          while (b.getBoundingClientRect().height > h0 * 1.35 + 1 && fs > Math.max(8, f0 * 0.7)) {
+            fs -= 0.5;
+            el.style.fontSize = fs + 'px';
+          }
+        });
+      })();
     });
-  </script>
+  
+    // Персональная палитра: настройки хранятся только в локальном профиле браузера посетителя.
+    (function initVisitorTheme() {
+      var KEY = 'ctc_visitor_theme_v1';
+      var palettes = {
+        default:{bg:'#eef4f8',accent:'#fbbf24',strong:'#0f766e'},
+        light:{bg:'#f8fafc',accent:'#2563eb',strong:'#1d4ed8'},
+        midnight:{bg:'#0f172a',accent:'#38bdf8',strong:'#0e7490'},
+        sand:{bg:'#f5efe3',accent:'#d97706',strong:'#92400e'},
+        mint:{bg:'#e8f5ef',accent:'#059669',strong:'#047857'}
+      };
+      var select=document.getElementById('visitor-palette-select');
+      var color=document.getElementById('visitor-bg-color');
+      if(!select || !color) return;
+      function apply(value, persist) {
+        var item = palettes[value.palette] || palettes.default;
+        var bg = value.palette === 'custom' ? (value.bg || '#eef4f8') : item.bg;
+        document.documentElement.style.setProperty('--site-page-bg', bg);
+        document.documentElement.style.backgroundColor = bg;
+        document.documentElement.style.setProperty('--site-accent', item.accent || '#fbbf24');
+        document.documentElement.style.setProperty('--site-accent-strong', item.strong || '#0f766e');
+        document.body.style.backgroundColor = bg;
+        select.value = value.palette || 'default';
+        color.value = bg;
+        if (persist) { try { localStorage.setItem(KEY, JSON.stringify({palette:value.palette,bg:bg})); } catch(e){} }
+      }
+      var saved=null;
+      try { saved=JSON.parse(localStorage.getItem(KEY)||'null'); } catch(e){}
+      apply(saved || {palette:'default'}, false);
+      select.addEventListener('change', function(){
+        var key=select.value, next=palettes[key] ? {palette:key} : {palette:'custom',bg:color.value};
+        apply(next,true);
+      });
+      color.addEventListener('input', function(){ apply({palette:'custom',bg:color.value},true); });
+      document.getElementById('visitor-theme-reset').addEventListener('click', function(){
+        apply({palette:'default'},true);
+      });
+    })();
+
+    try { applyPageOrder(); renderIntradistrictRoutes(); } catch (pageInitError) { console.warn('Page ordering init:', pageInitError); }
+</script>
+
+
 </body>
 </html>
