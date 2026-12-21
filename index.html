@@ -321,7 +321,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <button type="button" id="admin-change-pin-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔑 Сменить ПИН</button>
         <button type="button" id="admin-reset-data-btn" class="px-2.5 py-1 rounded-lg bg-rose-800 hover:bg-rose-700 font-bold">↺ Сбросить к исходным</button>
         <button type="button" id="admin-export-html-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-extrabold shadow">💾 Скачать HTML</button>
-        <button type="button" id="admin-publish-btn" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow">🌐 Опубликовать для всех</button>
+        <label class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-bold whitespace-nowrap"><input type="checkbox" id="autopub-cb" /> Автопубликация</label><span id="pub-status" class="text-[11px] font-bold whitespace-nowrap"></span>
+<button type="button" id="admin-publish-btn" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow">🌐 Опубликовать для всех</button>
 <button type="button" id="admin-maint-btn" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-extrabold">🛠 Тех. работы</button>
 <button type="button" id="admin-security-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔐 Безопасность</button>
 <button type="button" id="admin-visibility-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">👁 Видимость страниц</button>
@@ -1658,6 +1659,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       var ok = true;
       try { localStorage.setItem(STORAGE_KEY, json); } catch (e) { ok = false; }
       idbPut('state', json);
+      if (isAdminAuthenticated && !window.__ctcPublishing) { try { markDirty(); } catch (e) {} }
       if (!ok) showToast('⚠ Память браузера переполнена: копия сохранена во внутренней базе. Нажмите «Опубликовать для всех».');
     }
 
@@ -2519,6 +2521,29 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       box.innerHTML = h;
     }
 
+    var __pubTimer = null;
+    function setPubStatus(dirty) {
+      window.__ctcDirty = dirty;
+      var el = document.getElementById('pub-status');
+      if (!el) return;
+      el.textContent = dirty ? '● не опубликовано' : '✓ опубликовано';
+      el.style.color = dirty ? '#fbbf24' : '#86efac';
+    }
+    function markDirty() {
+      setPubStatus(true);
+      var on = false; try { on = localStorage.getItem('ctc_autopub') === '1'; } catch (e) {}
+      var c = ghCfg();
+      if (!on || !c.repo || !c.token) return;
+      clearTimeout(__pubTimer);
+      __pubTimer = setTimeout(function() {
+        publishToGithub(c).then(function() { showToast('✓ Изменения автоматически опубликованы в GitHub'); }).catch(function(err) { showToast('Автопубликация не удалась: ' + err.message); });
+      }, 15000);
+    }
+    function publishToGithub(cfg) {
+      window.__ctcPublishing = true;
+      return publishToGithub_raw(cfg).then(function() { window.__ctcPublishing = false; setPubStatus(false); }, function(e) { window.__ctcPublishing = false; throw e; });
+    }
+
     function gotoAttr(cat) {
       var c = String(cat || '').toLowerCase();
       var t = /пригород|қала маңы/.test(c) ? 'suburban' : (/межрайон|аудан аралық|ауданаралық/.test(c) ? 'intercity' : (/внутрирайон|аудан ішілік/.test(c) ? 'local' : ''));
@@ -2591,7 +2616,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     function ghCfg() { try { return JSON.parse(localStorage.getItem('ctc_gh_v1')) || {}; } catch (e) { return {}; } }
-    function publishToGithub(cfg) {
+    function publishToGithub_raw(cfg) {
       var api = 'https://api.github.com/repos/' + cfg.repo + '/contents/site-state.json';
       var h = { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' };
       appState._savedAt = Date.now();
@@ -4932,6 +4957,20 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         window.addEventListener('afterprint', function() { var sh = document.getElementById('ctc-print-sheet'); if (sh) sh.remove(); });
       })();
       try { renderBaggage(); applyLanguageUi(); } catch (e) {}
+            // ===== v11: автопубликация и индикатор =====
+      var apcb = document.getElementById('autopub-cb');
+      if (apcb) {
+        try { apcb.checked = localStorage.getItem('ctc_autopub') === '1'; } catch (e) {}
+        apcb.addEventListener('change', function() {
+          try { localStorage.setItem('ctc_autopub', apcb.checked ? '1' : '0'); } catch (e) {}
+          var c = ghCfg();
+          if (apcb.checked && !(c.repo && c.token)) { showToast('Сначала один раз введите репозиторий и токен в окне «Опубликовать для всех»'); document.getElementById('admin-publish-btn').click(); }
+          else if (apcb.checked) { showToast('Автопубликация включена: через 15 секунд после правки изменения уйдут в GitHub'); }
+        });
+      }
+      window.addEventListener('beforeunload', function(e) {
+        if (isAdminAuthenticated && window.__ctcDirty) { e.preventDefault(); e.returnValue = ''; }
+      });
       // ===== ДОБАВЛЕНО: фото схем, печать писем, автоподбор шрифта =====
       function hasPh(u) { return !!u && u.indexOf('placehold.co') < 0; }
       document.addEventListener('change', function(e) {
