@@ -143,14 +143,7 @@
       .board-scroll-wrap {
         overflow: visible !important;
       }
-      .board-table {
-        min-width: 0 !important;
-        font-size: 9px !important;
-      }
-      .board-table th,
-      .board-table td {
-        padding: 2px 3px !important;
-      }
+      
     }
   </style>
 <script>(function(){try{var P=JSON.parse(localStorage.getItem('ctc_palette_v1')||'null');if(!P)return;var H={sea:-40,forest:-85,violet:60,sunset:160},d=document.documentElement;if(P.pal&&P.pal!=='classic'){d.setAttribute('data-pal',P.pal);if(H[P.pal]!=null){d.setAttribute('data-hue','1');d.style.setProperty('--hr',H[P.pal]+'deg')}}if(P.bg){d.setAttribute('data-ubg','1');d.style.setProperty('--ubg',P.bg)}}catch(e){}})();</script>
@@ -173,6 +166,38 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media print{#site-footer,#palette-panel{display:none!important}}
 [data-goto]:hover{box-shadow:0 0 0 2px rgba(13,148,136,.45)}
+.ctc-hide-vis{display:none!important}
+@keyframes ctcmq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#tab-register-btn,#staff-register-form{display:none!important}
+#auth-modal{position:fixed;inset:0;z-index:60!important}
+#auth-modal.hidden{display:none!important}
+#maintenance-overlay{position:fixed;inset:0;z-index:45;display:none;color:#fff;overflow:hidden;align-items:center;justify-content:center}
+#maintenance-overlay.on{display:flex}
+.ctc-flake{position:absolute;top:-24px;color:#fff;pointer-events:none;animation:ctcfall linear infinite}
+@keyframes ctcfall{to{transform:translate3d(40px,112vh,0) rotate(200deg)}}
+.ctc-vis-admin-dim{outline:1px dashed #fbbf24;outline-offset:1px}
+</style>
+<style id="ctc-print">
+.print-only{display:none}
+.bg-table{width:100%;border-collapse:collapse;font-size:13px}
+.bg-table th,.bg-table td{border:1px solid #cbd5e1;padding:6px 8px;text-align:center}
+.bg-table thead th{background:#0b2545;color:#fff;font-weight:800}
+.bg-table .bg-band td,.bg-table .bg-band th{background:#e2e8f0;font-weight:800;color:#0f172a}
+.bg-table .bg-route{text-align:left;font-weight:700;background:#f8fafc}
+.bg-table .bg-pct td{background:#fef3c7;font-weight:800}
+#ctc-print-sheet{position:absolute;left:-10000px;top:0;width:1077px;background:#fff;color:#0f172a}
+#ctc-print-sheet .print-only{display:block!important}
+#ctc-print-sheet .board-scroll-wrap{overflow:visible!important}
+#ctc-print-sheet .board-table{min-width:0!important;width:100%}
+#ctc-print-sheet td[data-field="childCard"],#ctc-print-sheet td[data-field="adultCard"],#ctc-print-sheet .board-table .sub-th th:nth-last-child(-n+4){display:none!important}
+@media print{
+  @page{size:A4 landscape;margin:6mm}
+  html,html[data-pal]{filter:none!important;background:#fff!important}
+  body{background:#fff!important;display:block!important;min-height:0!important}
+  body>*:not(#ctc-print-sheet){display:none!important}
+  #ctc-print-sheet{position:static!important;left:auto!important;width:1077px;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #ctc-print-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -210,7 +235,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <button type="button" data-page-tab="board" data-i18n="nav_board" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">
             Кесте және тарифтер
           </button>
-          <button type="button" data-page-tab="about" data-i18n="nav_about" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">
+          <button type="button" data-page-tab="baggage" data-i18n="nav_baggage" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">Тариф багажа</button>
+<button type="button" data-page-tab="about" data-i18n="nav_about" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">
             Компания туралы
           </button>
           <button type="button" data-page-tab="rules" data-i18n="nav_rules" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">
@@ -220,7 +246,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
             Жұмыс
           </button>
           <button type="button" data-page-tab="suburban" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">Пригородные / Қала маңы</button>
-<button type="button" id="mail-nav-btn" data-page-tab="mail" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">✉️ Почта / Пошта</button>
+<button type="button" id="mail-nav-btn" style="display:none" data-page-tab="mail" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">✉️ Почта / Пошта</button>
 <button type="button" data-page-tab="local" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">Внутрирайонные / Аудан ішілік</button>
 <button type="button" data-page-tab="rental" class="nav-tab-btn px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-blue-100 hover:text-white transition">🚘 Аренда / Жалға беру</button>
 <button type="button" id="admin-refunds-nav-btn" data-page-tab="admin_refunds" data-i18n="nav_admin_refunds" class="nav-tab-btn admin-only-block px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold text-rose-200 hover:text-white transition">
@@ -239,7 +265,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         </div>
 
         <!-- Кнопка Вход / Профиль сотрудника -->
-        <button type="button" id="auth-open-btn" data-i18n="btn_auth" class="no-print px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] sm:text-[11px] font-extrabold shadow transition">
+        <button type="button" id="auth-open-btn" style="display:none" data-i18n="btn_auth" class="no-print px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] sm:text-[11px] font-extrabold shadow transition">
           Кіру / Тіркелу
         </button>
 
@@ -296,6 +322,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <button type="button" id="admin-reset-data-btn" class="px-2.5 py-1 rounded-lg bg-rose-800 hover:bg-rose-700 font-bold">↺ Сбросить к исходным</button>
         <button type="button" id="admin-export-html-btn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-extrabold shadow">💾 Скачать HTML</button>
         <button type="button" id="admin-publish-btn" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow">🌐 Опубликовать для всех</button>
+<button type="button" id="admin-maint-btn" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-extrabold">🛠 Тех. работы</button>
+<button type="button" id="admin-security-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">🔐 Безопасность</button>
+<button type="button" id="admin-visibility-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">👁 Видимость страниц</button>
 <button type="button" id="admin-navorder-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold">↕ Порядок меню</button>
 <button type="button" id="admin-exit-btn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">Выйти из админки</button>
       </div>
@@ -624,9 +653,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           </div>
         </div>
       </div></div></section>
+<section id="page-baggage" class="page-section hidden flex-1 p-2 sm:p-4 relative z-10"><div id="baggage-print-root" class="max-w-[1100px] mx-auto bg-white/95 rounded-2xl border border-slate-300 shadow-sm overflow-hidden"><div class="print-only" style="padding:8px 12px;border-bottom:2px solid #0b2545;font-weight:800;font-size:13px">«Caspian Trans Corporation» ЖШС • ТОО «Caspian Trans Corporation» • Caspian Trans Corporation LLP</div><div class="bg-[#0b2545] text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span id="bg-title" class="font-extrabold"></span><button type="button" onclick="window.print()" id="bg-print-btn" class="no-print px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]"></button></div><div id="baggage-box" class="p-3 space-y-3"></div></div></section>
 <!-- ==================== СТРАНИЦА 2: ТАБЛО РАСПИСАНИЯ И ТАРИФОВ ==================== -->
   <section id="page-board" class="page-section hidden flex-1 p-2 sm:p-4 relative z-10">
-    <div class="max-w-[1560px] mx-auto bg-white/95 rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+    <div id="board-print-root" class="max-w-[1560px] mx-auto bg-white/95 rounded-2xl border border-slate-300 shadow-sm overflow-hidden"><div class="print-only" style="padding:8px 12px;border-bottom:2px solid #0b2545;font-weight:800;font-size:13px">«Caspian Trans Corporation» ЖШС • ТОО «Caspian Trans Corporation» • Caspian Trans Corporation LLP</div>
       <div class="bg-[#0b2545] text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 font-extrabold">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
@@ -674,6 +704,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <span data-editable-key="footerNoticeKz">📌 Құрметті жолаушылар! Автобус жөнелтілуіне 15 минут бұрын келіңіздер. Төлем қолма-қол және карта/QR арқылы.</span>
         <span data-editable-key="footerNoticeRu" class="font-semibold">Уважаемые пассажиры! Просим прибывать на посадку за 15 минут до отправления. Оплата: наличный и безналичный расчет.</span>
       </div>
+<div id="board-baggage-note" class="bg-amber-50 border-t border-amber-200 px-3 py-2 text-[11px] sm:text-xs text-amber-950 font-semibold flex flex-wrap items-center justify-between gap-2"></div>
     </div>
   </section>
 
@@ -984,7 +1015,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
             <input type="text" id="admin-create-fullname" placeholder="ФИО сотрудника" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
             <input type="text" id="admin-create-pos" placeholder="Должность / Роль" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
             <input type="text" id="admin-create-username" placeholder="Логин" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
-            <input type="password" id="admin-create-password" placeholder="Пароль" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+            <input type="password" id="admin-create-password" autocomplete="new-password" placeholder="Пароль" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap gap-3">
@@ -1060,8 +1091,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         </div>
         <form id="change-password-form" class="space-y-2 border-t border-slate-200 pt-2.5">
           <div class="font-extrabold text-slate-800">Смена пароля</div>
-          <input type="password" id="old-password-input" required placeholder="Текущий (старый) пароль" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
-          <input type="password" id="new-password-input" required placeholder="Новый пароль" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+          <input type="password" id="old-password-input" autocomplete="current-password" required placeholder="Текущий (старый) пароль" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+          <input type="password" id="new-password-input" autocomplete="new-password" required placeholder="Новый пароль" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
           <button type="submit" class="w-full py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">Обновить пароль</button>
         </form>
         <div class="flex gap-2 pt-1">
@@ -1087,14 +1118,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <form id="staff-login-form" class="hidden space-y-2.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Логин сотрудника *</label>
-            <input type="text" id="login-username" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <input type="text" id="login-username" autocomplete="username" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Пароль *</label>
-            <input type="password" id="login-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <input type="password" id="login-password" autocomplete="current-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
           </div>
           <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
-            <input type="checkbox" id="remember-staff-creds" checked /> Запомнить логин и пароль для быстрого входа
+            <input type="checkbox" id="remember-staff-creds" checked /> Запомнить логин на этом устройстве (пароль подставит менеджер паролей браузера)
           </label>
           <button type="submit" class="w-full py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold">
             Войти в кабинет
@@ -1119,7 +1150,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Пароль *</label>
-            <input type="password" id="reg-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <input type="password" id="reg-password" autocomplete="new-password" minlength="8" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
           </div>
           <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs sm:text-sm font-bold">
             Отправить заявку администратору
@@ -1137,7 +1168,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <button type="button" id="pin-close-btn" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
       </div>
       <p class="text-xs text-slate-600">Введите ПИН-код администратора для редактирования сайта и просмотра заявок на возврат.</p>
-      <input type="password" id="admin-pin-input" placeholder="Введите ПИН-код" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+      <input type="password" id="admin-pin-input" autocomplete="current-password" placeholder="Пароль администратора" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+<input type="password" id="admin-pin-confirm" autocomplete="new-password" placeholder="Повторите пароль" class="hidden w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold mt-2" />
+<div id="admin-pin-hint" class="text-[11px] text-slate-500 mt-1"></div>
       <div id="admin-pin-error" class="hidden text-xs font-bold text-rose-600">Неверный ПИН-код</div>
       <button type="button" id="admin-pin-submit-btn" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold">
         Войти как администратор
@@ -1177,13 +1210,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     var ADMIN_SESSION_KEY = 'caspian_trans_admin_unlocked_v2';
     var SOUND_PREF_KEY = 'caspian_trans_sound_enabled_v2';
     var LANG_MODE_KEY = 'caspian_trans_lang_mode_v3';
-    var DEFAULT_PIN = '2026';
+    var ADMIN_CRED_STORAGE_KEY = 'caspian_trans_admin_cred_v1';
     var IT_OUTLOOK_EMAIL = 'caspiy.itotdel@outlook.com';
     var COMPANY_OUTLOOK_EMAIL = 'caspiantranscorporation@outlook.com';
 
     var I18N_DICT = {
       kz: {
         nav_home: 'Басты бет',
+        nav_suburban: 'Қала маңы бағыттары', nav_mail: '✉️ Пошта', nav_intercity: 'Ауданаралық бағыттар', nav_local: 'Аудан ішілік бағыттар', nav_rental: '🚘 Көлік жалға беру', nav_baggage: 'Жүк (багаж) тарифі',
         nav_board: 'Кесте және тарифтер',
         nav_about: 'Компания туралы',
         nav_rules: 'Ережелер және қайтару',
@@ -1201,6 +1235,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       },
       ru: {
         nav_home: 'Главная',
+        nav_suburban: 'Пригородные маршруты', nav_mail: '✉️ Почта', nav_intercity: 'Межрайонные маршруты', nav_local: 'Внутрирайонные маршруты', nav_rental: '🚘 Аренда транспорта', nav_baggage: 'Тариф багажа',
         nav_board: 'Расписание и тарифы',
         nav_about: 'О компании',
         nav_rules: 'Правила и возврат',
@@ -1218,6 +1253,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       },
       en: {
         nav_home: 'Home',
+        nav_suburban: 'Suburban routes', nav_mail: '✉️ Mail', nav_intercity: 'Intercity routes', nav_local: 'District routes', nav_rental: '🚘 Vehicle rental', nav_baggage: 'Baggage fares',
         nav_board: 'Schedule & Fares',
         nav_about: 'About Us',
         nav_rules: 'Rules & Refunds',
@@ -1259,7 +1295,27 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     ];
 
     var DEFAULT_STATE = {
+      baggage: {
+        sizes: [
+          { k: 'S', w: '20–21', h: '48–53', b: '32–36', l: '20–24', pct: '20' },
+          { k: 'M', w: '22–24', h: '58–63', b: '37–41', l: '24–27', pct: '30' },
+          { k: 'L', w: '25–28', h: '65–70', b: '42–47', l: '27–30', pct: '40' },
+          { k: 'XL', w: '29–32', h: '72–80', b: '48–54', l: '30–33', pct: '50' }
+        ],
+        routes: [
+          { n: { kz: 'Ақтау – Бекет-Ата – Ақтау', ru: 'Актау – Бекет-ата – Актау', en: 'Aktau – Beket-Ata – Aktau' }, p: ['500', '750', '1000', '1250'] },
+          { n: { kz: 'Ақтау – Бейнеу – Ақтау', ru: 'Актау – Бейнеу – Актау', en: 'Aktau – Beyneu – Aktau' }, p: ['400', '600', '800', '1000'] },
+          { n: { kz: 'Ақтау – Шетпе – Ақтау', ru: 'Актау – Шетпе – Актау', en: 'Aktau – Shetpe – Aktau' }, p: ['140', '210', '280', '375'] },
+          { n: { kz: 'Ақтау – Форт-Шевченко – Ақтау', ru: 'Актау – Форт-Шевченко – Актау', en: 'Aktau – Fort-Shevchenko – Aktau' }, p: ['100', '150', '200', '250'] },
+          { n: { kz: 'Ақтау – Таушық – Ақтау', ru: 'Актау – Таушык – Актау', en: 'Aktau – Taushik – Aktau' }, p: ['90', '135', '180', '225'] },
+          { n: { kz: 'Ақтау – Жетібай – Ақтау', ru: 'Актау – Жетибай – Актау', en: 'Aktau – Zhetybay – Aktau' }, p: ['80', '120', '160', '200'] },
+          { n: { kz: 'Ақтау – Мұнайшы – Ақтау', ru: 'Актау – Мунайшы – Актау', en: 'Aktau – Munaishy – Aktau' }, p: ['80', '120', '160', '200'] },
+          { n: { kz: 'Ақтау – Құрық – Ақтау', ru: 'Актау – Курык – Актау', en: 'Aktau – Kuryk – Aktau' }, p: ['60', '90', '120', '150'] }
+        ]
+      },
+      maintenance: { on: false, title: 'Технические работы / Техникалық жұмыстар', message: 'Сайт временно недоступен: мы улучшаем сервис и скоро вернёмся. / Сайт уақытша қолжетімсіз, жақында қайта оралады.', photos: { winter: '', spring: '', summer: '', autumn: '' } },
       navOrder: [],
+      hiddenPages: {},
       localRoutes: [
         { name: 'Тупкараганский район / Түпқараған ауданы', routes: [
           { title: 'Акшукыр - Сайын-Шапагатов - Акшукыр', note: '' },
@@ -1624,12 +1680,62 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       }, 3800);
     }
 
-    function getAdminPin() {
+    function getAdminCred() {
+      try { return JSON.parse(localStorage.getItem(ADMIN_CRED_STORAGE_KEY)); } catch (e) { return null; }
+    }
+    function hexToBytes(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+    function bytesToHex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function(x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+    function pbkdf(pw, saltHex) {
+      if (!(window.crypto && crypto.subtle)) { showToast('Для входа откройте сайт по защищённому адресу https://'); return Promise.reject(new Error('no-crypto')); }
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']).then(function(k) {
+        return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexToBytes(saltHex), iterations: 150000 }, k, 256);
+      }).then(bytesToHex);
+    }
+    function makeCred(pw) {
+      var a = new Uint8Array(16); crypto.getRandomValues(a);
+      var salt = bytesToHex(a);
+      return pbkdf(pw, salt).then(function(h) { return { salt: salt, hash: h }; });
+    }
+    function checkCred(pw, c) {
+      if (!c || !c.salt || !c.hash) return pbkdf(pw, '00112233445566778899aabbccddeeff').then(function() { return false; });
+      return pbkdf(pw, c.salt).then(function(h) {
+        if (h.length !== c.hash.length) return false;
+        var d = 0; for (var i = 0; i < h.length; i++) d |= h.charCodeAt(i) ^ c.hash.charCodeAt(i);
+        return d === 0;
+      });
+    }
+    function lockLeft(key) {
+      try { var o = JSON.parse(localStorage.getItem(key) || '{}'); return o.until && o.until > Date.now() ? Math.ceil((o.until - Date.now()) / 1000) : 0; } catch (e) { return 0; }
+    }
+    function regFail(key) {
       try {
-        return localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || DEFAULT_PIN;
-      } catch (e) {
-        return DEFAULT_PIN;
-      }
+        var o = JSON.parse(localStorage.getItem(key) || '{}'), now = Date.now();
+        o.t = (o.t || []).filter(function(x) { return now - x < 600000; }); o.t.push(now);
+        if (o.t.length >= 5) { o.until = now + 120000; o.t = []; }
+        localStorage.setItem(key, JSON.stringify(o));
+      } catch (e) {}
+    }
+    function clearFail(key) { try { localStorage.removeItem(key); } catch (e) {} }
+    var __upgBusy = false;
+    function upgradeLegacyPasswords() {
+      if (__upgBusy) return;
+      var legacy = loadStaffAccounts().filter(function(u) { return typeof u.password === 'string' && u.password; });
+      if (!legacy.length) return;
+      __upgBusy = true;
+      Promise.all(legacy.map(function(u) { var pw = u.password; return makeCred(pw).then(function(c) { return { un: u.username, pw: pw, c: c }; }); })).then(function(res) {
+        var cur = loadStaffAccounts();
+        cur.forEach(function(u) { res.forEach(function(r) { if (u.username === r.un && u.password === r.pw) { u.cred = r.c; delete u.password; } }); });
+        try { localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(cur)); } catch (e) {}
+        __upgBusy = false;
+      }).catch(function() { __upgBusy = false; });
+    }
+    function syncMailNav() {
+      try { applyPageVisibility(); } catch (e) {}
+      try { applyMaintenance(); } catch (e) {}
+      var b = document.getElementById('mail-nav-btn');
+      if (!b) return;
+      var ok = !!(currentStaffUser || isAdminAuthenticated);
+      b.style.display = ok ? '' : 'none';
     }
 
     function getTodayDateString() {
@@ -1734,6 +1840,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           titleKz.parentNode.insertBefore(titleRu, titleKz);
         }
       }
+      try { renderBaggage(); applyPageVisibility(); } catch (e) {}
       updateSoundButtonUi();
     }
 
@@ -1956,6 +2063,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       var nowMins = now.getHours() * 60 + now.getMinutes();
       var closedDirKeys = loadActiveRoadClosures();
       var soonList = [];
+      var upcoming = [];
       var closedNames = [];
 
       var cells = document.querySelectorAll('[data-dep-time]');
@@ -1975,6 +2083,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         var depMins = parseMinutesFromTimeStr(rawTime);
         if (depMins !== null) {
           var diff = depMins - nowMins;
+          if (!(/СБ|ВС/i.test(rawTime) && [0, 6].indexOf(now.getDay()) < 0)) upcoming.push({ m: depMins, d: diff, t: rawTime, l: dirLabel });
           if (diff >= 0 && diff <= 15) {
             cell.classList.add('cell-soon-departure');
             soonList.push(dirLabel + ' (' + rawTime + ', через ' + diff + ' мин)');
@@ -1984,25 +2093,51 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 
       var alertEl = document.getElementById('upcoming-alert-text');
       if (alertEl) {
+        var fmtLeft = function(d) { if (d <= 0) return 'отправляется сейчас'; if (d < 60) return 'через ' + d + ' мин'; var h = Math.floor(d / 60), mm = d % 60; return 'через ' + h + ' ч' + (mm ? ' ' + mm + ' мин' : ''); };
+        var seen = {}, uniq = [];
+        upcoming.forEach(function(x) { var k = x.m + '|' + x.l; if (!seen[k]) { seen[k] = 1; uniq.push(x); } });
+        uniq.sort(function(a, b) { return a.m - b.m; });
+        var future = uniq.filter(function(x) { return x.d >= 0; });
         var parts = [];
-        if (closedNames.length > 0) {
-          parts.push('🚧 Дороги закрыты (рейсы не осуществляются): ' + closedNames.join(', '));
-        }
-        if (soonList.length > 0) {
-          parts.push('Скоро отправка (до 15 мин): ' + soonList.join(' • '));
-          var chimeKey = now.getHours() + ':' + now.getMinutes();
-          if (lastChimeMinuteKey !== chimeKey) {
-            lastChimeMinuteKey = chimeKey;
-            playStationTone();
+        if (closedNames.length > 0) parts.push('🚧 Дороги закрыты (рейсы не осуществляются): ' + closedNames.join(', '));
+        if (future.length > 0) {
+          var items = future.slice(0, 6).map(function(x) { return x.t + '  ' + x.l + ' — ' + fmtLeft(x.d); });
+          parts.push((future[0].d <= 15 ? '🔔 Скоро отправка: ' : 'Ближайшие рейсы: ') + items.join('   •   '));
+          if (future[0].d <= 15) {
+            var chimeKey = now.getHours() + ':' + now.getMinutes();
+            if (lastChimeMinuteKey !== chimeKey) { lastChimeMinuteKey = chimeKey; playStationTone(); }
           }
+        } else if (uniq.length > 0) {
+          var firstM = uniq[0].m;
+          var tom = uniq.filter(function(x) { return x.m === firstM; }).slice(0, 4).map(function(x) { return x.t + '  ' + x.l; });
+          parts.push('На сегодня рейсов больше нет. Завтра первые рейсы: ' + tom.join('   •   '));
         } else {
-          parts.push('Ближайшие рейсы из г. Актау (Сары базар) и обратно выполняются по расписанию.');
+          parts.push('Расписание рейсов уточняйте в диспетчерской.');
         }
-        alertEl.textContent = parts.join('   |   ');
+        var alertText = parts.join('      |      ');
+        if (alertEl.__lastText !== alertText) {
+          alertEl.__lastText = alertText;
+          alertEl.title = alertText;
+          alertEl.classList.remove('truncate');
+          alertEl.style.display = 'block'; alertEl.style.overflow = 'hidden'; alertEl.style.whiteSpace = 'nowrap';
+          alertEl.innerHTML = '';
+          var inner = document.createElement('span');
+          inner.style.display = 'inline-block';
+          inner.textContent = alertText;
+          alertEl.appendChild(inner);
+          requestAnimationFrame(function() {
+            var w = alertEl.clientWidth, iw = inner.scrollWidth;
+            if (iw > w + 2) {
+              inner.textContent = alertText + '            ' + alertText + '            ';
+              inner.style.animation = 'ctcmq ' + Math.max(14, Math.round(iw / 50)) + 's linear infinite';
+            }
+          });
+        }
       }
     }
 
     function switchPageTab(tabId) {
+      if (tabId !== 'home' && isPageHiddenForViewer(tabId)) { showToast('Эта страница недоступна'); tabId = 'home'; }
       var hasStaffAccess = Boolean(currentStaffUser || isAdminAuthenticated);
       if (tabId === 'cabinet' && !hasStaffAccess) {
         showToast('Кабинет доступен только авторизованным сотрудникам');
@@ -2039,6 +2174,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       }
       try { window.scrollTo(0, 0); } catch (e) {}
       if (tabId === 'intercity') { try { renderHomeRoutes(); } catch (e) {} }
+      if (tabId === 'baggage') renderBaggage();
       if (tabId === 'local') renderLocalRoutes();
       if (tabId === 'rental') renderRentals();
       if (tabId === 'suburban') {
@@ -2048,12 +2184,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         var okMail = Boolean(currentStaffUser || isAdminAuthenticated);
         var gate = document.getElementById('mail-guest-gate');
         if (gate) gate.classList.toggle('hidden', okMail);
-        if (okMail) {
-          renderCabinet();
-        } else {
-          var mm = document.getElementById('cabinet-mail-module');
-          if (mm) mm.classList.add('hidden');
+        if (!okMail) {
+          showToast('Почта доступна только сотрудникам после входа');
+          switchPageTab('home');
+          return;
         }
+        renderCabinet();
       }
     }
 
@@ -2245,6 +2381,144 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     
+    function viewerRole() { return isAdminAuthenticated ? 'admin' : (currentStaffUser ? 'staff' : 'guest'); }
+    var VIS_EXCLUDED = ['home', 'cabinet', 'mail', 'admin_refunds'];
+    function isPageHiddenForViewer(tab) {
+      var r = viewerRole();
+      if (r === 'admin' || VIS_EXCLUDED.indexOf(tab) >= 0) return false;
+      var h = (appState.hiddenPages || {})[tab];
+      return !!(h && ((r === 'guest' && h.guest) || (r === 'staff' && h.staff)));
+    }
+    function visWho(h) { return h.guest && h.staff ? 'гостей и сотрудников' : (h.guest ? 'гостей' : 'сотрудников'); }
+    function applyPageVisibility() {
+      var hp = appState.hiddenPages || {}, role = viewerRole();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-page-tab]'), function(b) {
+        var tab = b.getAttribute('data-page-tab'), h = hp[tab];
+        if (VIS_EXCLUDED.indexOf(tab) >= 0) return;
+        var old = b.querySelector('.ctc-vis-badge'); if (old) old.remove();
+        b.style.removeProperty('display'); b.style.outline = ''; b.style.outlineOffset = '';
+        if (!h || (!h.guest && !h.staff)) return;
+        if (role === 'admin') {
+          b.style.outline = '1px dashed #fbbf24'; b.style.outlineOffset = '1px';
+          var sp = document.createElement('span');
+          sp.className = 'ctc-vis-badge ml-1 px-1 rounded bg-amber-300 text-slate-900 text-[9px] font-extrabold';
+          sp.textContent = '🙈 ' + (h.guest && h.staff ? 'гости+сотр.' : (h.guest ? 'гости' : 'сотр.'));
+          sp.title = 'Скрыто для ' + visWho(h);
+          b.appendChild(sp);
+        } else if ((role === 'guest' && h.guest) || (role === 'staff' && h.staff)) {
+          b.style.setProperty('display', 'none', 'important');
+        }
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.ctc-vis-banner'), function(x) { x.remove(); });
+      if (role === 'admin') {
+        Object.keys(hp).forEach(function(tab) {
+          var h = hp[tab], sec = document.getElementById('page-' + tab);
+          if (!h || (!h.guest && !h.staff) || VIS_EXCLUDED.indexOf(tab) >= 0 || !sec) return;
+          var d = document.createElement('div');
+          d.className = 'ctc-vis-banner max-w-6xl mx-auto mb-3 px-3 py-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold';
+          d.textContent = '🙈 Эта страница скрыта для ' + visWho(h) + '. Вы видите её как администратор.';
+          sec.insertBefore(d, sec.firstChild);
+        });
+      }
+      var cur = document.querySelector('.page-section:not(.hidden)');
+      if (cur && cur.id.indexOf('page-') === 0) {
+        var t = cur.id.slice(5);
+        if (t !== 'home' && isPageHiddenForViewer(t)) switchPageTab('home');
+      }
+    }
+
+    function openLoginGate() {
+      var m = document.getElementById('auth-modal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      var t = document.getElementById('tab-login-btn'); if (t) t.click();
+      var u = document.getElementById('login-username'); if (u) { try { u.focus(); } catch (e) {} }
+    }
+
+    function maintSeason() { var m = new Date().getMonth() + 1; return (m === 12 || m <= 2) ? 'winter' : (m <= 5 ? 'spring' : (m <= 8 ? 'summer' : 'autumn')); }
+    function maintScene(season) {
+      var P = { winter: ['#bcd3ea', '#eef5fb', '#6d8fae', '#2f4f6b', '#f8fafc'], spring: ['#8fd0f0', '#e6f6d8', '#4aa3c7', '#1f6f94', '#a3e635'], summer: ['#2fb0f5', '#fde9a6', '#0ea5e9', '#035d8c', '#fde047'], autumn: ['#f2b97b', '#fde4c7', '#5b8fa8', '#2c5a73', '#fb923c'] }[season];
+      var bl = '', x = 0, k = 7;
+      while (x < 1600) {
+        k = (k * 37 + 11) % 97; var w = 46 + (k % 4) * 14, h = 70 + (k % 9) * 22;
+        bl += '<rect x="' + x + '" y="' + (560 - h) + '" width="' + w + '" height="' + h + '" fill="#1e293b" opacity=".88"/>';
+        for (var wy = 560 - h + 10; wy < 548; wy += 18) for (var wx = x + 6; wx < x + w - 8; wx += 14) if ((wx + wy + k) % 5 < 2) bl += '<rect x="' + wx + '" y="' + wy + '" width="6" height="8" fill="#fde68a" opacity=".75"/>';
+        x += w + 6;
+      }
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P[0] + '"/><stop offset="1" stop-color="' + P[1] + '"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + P[2] + '"/><stop offset="1" stop-color="' + P[3] + '"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><circle cx="1260" cy="180" r="' + (season === 'winter' ? 58 : 88) + '" fill="' + P[4] + '" opacity=".92"/><path d="M0 470 L170 380 L330 440 L520 350 L700 430 L900 370 L1090 450 L1310 380 L1600 450 L1600 560 L0 560Z" fill="#9a8f80" opacity=".55"/>' + bl + '<rect y="560" width="1600" height="340" fill="url(#s)"/><g opacity=".35" fill="none" stroke="#fff" stroke-width="3"><path d="M0 640 q60 -18 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"/><path d="M0 720 q80 -22 160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0"/><path d="M0 800 q100 -26 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0"/></g></svg>';
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+    function ensureMaintOverlay() {
+      var ov = document.getElementById('maintenance-overlay');
+      if (ov) return ov;
+      ov = document.createElement('div');
+      ov.id = 'maintenance-overlay';
+      ov.innerHTML = '<div id="mt-bg" style="position:absolute;inset:0;background-size:cover;background-position:center"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,12,27,.45),rgba(2,12,27,.82))"></div><div id="mt-fx" style="position:absolute;inset:0;overflow:hidden"></div><div style="position:relative;text-align:center;padding:24px;max-width:760px"><img id="maint-logo" alt="Caspian Trans Corporation" style="width:96px;height:96px;object-fit:contain;background:#fff;border-radius:22px;padding:8px;margin:0 auto 18px;cursor:pointer;display:block" /><h1 id="mt-title" style="font-size:clamp(1.6rem,4vw,2.8rem);font-weight:900;line-height:1.15"></h1><p id="mt-msg" style="margin-top:14px;font-size:clamp(.95rem,2vw,1.2rem);opacity:.92"></p><p id="mt-phones" style="margin-top:18px;font-weight:800;font-size:1rem"></p></div>';
+      document.body.appendChild(ov);
+      return ov;
+    }
+    function applyMaintenance() {
+      var m = appState.maintenance || {};
+      var ov = ensureMaintOverlay();
+      var cacheOn = false; try { cacheOn = localStorage.getItem('ctc_maint_cache') === '1'; } catch (e) {}
+      var on = !!m.on || (!window.__ctcPulled && cacheOn);
+      var show = on && !isAdminAuthenticated && !currentStaffUser;
+      ov.classList.toggle('on', show);
+      document.documentElement.style.overflow = show ? 'hidden' : '';
+      if (window.__ctcPulled) { try { localStorage.setItem('ctc_maint_cache', m.on ? '1' : '0'); } catch (e) {} }
+      var b = document.getElementById('admin-maint-btn');
+      if (b) b.textContent = m.on ? '🛠 Тех. работы: ВКЛ' : '🛠 Тех. работы';
+      if (!show) return;
+      var season = maintSeason(), ph = (m.photos || {})[season];
+      ov.querySelector('#mt-bg').style.backgroundImage = 'url("' + (ph || maintScene(season)) + '")';
+      ov.querySelector('#mt-title').textContent = m.title || 'Технические работы';
+      ov.querySelector('#mt-msg').textContent = m.message || '';
+      ov.querySelector('#mt-phones').textContent = 'Диспетчерская: ' + (appState.dispatchPhone || '+7 (7292) 29-11-02') + '  •  Колл-центр: 8 777 550 26 66';
+      var lg = document.getElementById('company-logo-img'); if (lg) ov.querySelector('#maint-logo').src = lg.src;
+      var fx = ov.querySelector('#mt-fx');
+      if (!fx.__season && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && (season === 'winter' || season === 'autumn')) {
+        fx.__season = season; var h = '';
+        for (var i = 0; i < 46; i++) h += '<span class="ctc-flake" style="left:' + ((i * 53) % 100) + '%;font-size:' + (10 + (i * 7) % 16) + 'px;animation-duration:' + (7 + (i * 3) % 9) + 's;animation-delay:-' + ((i * 5) % 12) + 's;opacity:' + (0.5 + (i % 5) / 10) + '">' + (season === 'winter' ? '❄' : '🍂') + '</span>';
+        fx.innerHTML = h;
+      }
+    }
+
+    var BG_TXT = {
+      kz: { title: 'ЖҮК (БАГАЖ) АҚЫСЫ', note: 'Назар аударыңыз! Салмағы 20 кг-ға дейінгі және көлемі 60×40×20 см-ден аспайтын қол жүгі — ТЕГІН. Одан ауыр жүк төмендегі тариф бойынша төленеді.', route: 'Жүру бағыттары', size: 'Жүктің көлемі мен салмағы', weight: 'Салмағы, кг', h: 'Биіктігі (H), см', b: 'Ені (B), см', l: 'Тереңдігі (L), см', pct: 'Жол жүру билетінің құны бойынша тариф', price: 'Теңгемен бағасы (₸)', freeTitle: 'Тегін тасымалдауға рұқсат етіледі:', f1: 'Баласы бар жолаушылар үшін: бар болғаны 1 (бір дана) жиналып салынған балалар арбасы.', f2: 'Мүгедек жолаушылар үшін: 1 (бір дана) жиналып салынған мүгедектер арбасы алып жүруге болады.', hand: 'Қол жүгі: көлемі 60×40×20 см болатын, салмағы 20 кг-нан аспайтын!', print: '🖨 Басып шығару', more: 'Жүк тарифі →' },
+      ru: { title: 'ТАРИФ НА БАГАЖ', note: 'Внимание! Ручная кладь весом до 20 кг и размером не более 60×40×20 см перевозится БЕСПЛАТНО. Багаж тяжелее оплачивается по тарифу ниже.', route: 'Направления', size: 'Размер и вес багажа', weight: 'Вес, кг', h: 'Высота (H), см', b: 'Ширина (B), см', l: 'Глубина (L), см', pct: 'Тариф от стоимости проездного билета', price: 'Цена в тенге (₸)', freeTitle: 'Бесплатно к перевозке допускается:', f1: 'Пассажирам с ребёнком: 1 (одна) сложенная детская коляска.', f2: 'Пассажирам с инвалидностью: 1 (одна) сложенная инвалидная коляска.', hand: 'Ручная кладь: размером 60×40×20 см и весом не более 20 кг!', print: '🖨 Печать', more: 'Тариф багажа →' },
+      en: { title: 'BAGGAGE FARES', note: 'Please note! Hand luggage up to 20 kg and not exceeding 60×40×20 cm is carried FREE of charge. Heavier baggage is charged according to the fares below.', route: 'Destinations', size: 'Baggage size and weight', weight: 'Weight, kg', h: 'Height (H), cm', b: 'Width (B), cm', l: 'Depth (L), cm', pct: 'Fare as a share of the travel ticket price', price: 'Price in tenge (₸)', freeTitle: 'Carried free of charge:', f1: 'Passengers with a child: 1 (one) folded baby stroller.', f2: 'Passengers with disabilities: 1 (one) folded wheelchair.', hand: 'Hand luggage: size 60×40×20 cm and weight up to 20 kg!', print: '🖨 Print', more: 'Baggage fares →' }
+    };
+    function bgEd(kind, a, b) {
+      return isAdminAuthenticated ? ' contenteditable="true" data-bg="' + kind + '" data-bg-a="' + a + '" data-bg-b="' + (b == null ? '' : b) + '"' : '';
+    }
+    function renderBaggage() {
+      var T = BG_TXT[currentLangMode] || BG_TXT.kz, B = appState.baggage || DEFAULT_STATE.baggage, E = escapeHtml;
+      var noteEl = document.getElementById('board-baggage-note');
+      if (noteEl) noteEl.innerHTML = '<span>🧳 ' + E(T.note) + '</span><button type="button" data-goto="baggage" class="no-print px-2.5 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px]">' + E(T.more) + '</button>';
+      var box = document.getElementById('baggage-box');
+      if (!box) return;
+      var tt = document.getElementById('bg-title'); if (tt) tt.textContent = T.title;
+      var pb = document.getElementById('bg-print-btn'); if (pb) pb.textContent = T.print;
+      var h = '<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-950 px-3 py-2 text-xs sm:text-sm font-bold">🧳 ' + E(T.note) + '</div><div class="overflow-x-auto"><table class="bg-table"><thead><tr><th style="text-align:left">' + E(T.size) + '</th>';
+      B.sizes.forEach(function(z) { h += '<th>' + E(z.k) + '</th>'; });
+      h += '</tr></thead><tbody>';
+      [['w', T.weight], ['h', T.h], ['b', T.b], ['l', T.l]].forEach(function(r) {
+        h += '<tr><td class="bg-route">' + E(r[1]) + '</td>';
+        B.sizes.forEach(function(z, i) { h += '<td' + bgEd('sz', i, r[0]) + '>' + E(z[r[0]]) + '</td>'; });
+        h += '</tr>';
+      });
+      h += '<tr class="bg-pct"><td class="bg-route" style="background:#fef3c7">' + E(T.pct) + '</td>';
+      B.sizes.forEach(function(z, i) { h += '<td' + bgEd('sz', i, 'pct') + '>' + E(z.pct) + '%</td>'; });
+      h += '</tr><tr class="bg-band"><th style="text-align:left">' + E(T.route) + '</th><th colspan="4">' + E(T.price) + '</th></tr>';
+      B.routes.forEach(function(r, ri) {
+        h += '<tr><td class="bg-route"' + bgEd('rn', ri) + '>' + E(r.n[currentLangMode] || r.n.kz) + '</td>';
+        r.p.forEach(function(v, ci) { h += '<td' + bgEd('pr', ri, ci) + '>' + E(v) + '</td>'; });
+        h += '</tr>';
+      });
+      h += '</tbody></table></div><div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-800 space-y-1"><div class="font-extrabold">' + E(T.freeTitle) + '</div><div>1. ' + E(T.f1) + '</div><div>2. ' + E(T.f2) + '</div><div class="font-extrabold text-emerald-800">🧳 ' + E(T.hand) + '</div></div>';
+      box.innerHTML = h;
+    }
+
     function gotoAttr(cat) {
       var c = String(cat || '').toLowerCase();
       var t = /пригород|қала маңы/.test(c) ? 'suburban' : (/межрайон|аудан аралық|ауданаралық/.test(c) ? 'intercity' : (/внутрирайон|аудан ішілік/.test(c) ? 'local' : ''));
@@ -2302,17 +2576,18 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     function refreshAll() {
-      var fns = [applyEditableFieldsToDom, renderHomeRoutes, renderBusModels, renderSuburbanRoutes, renderScheduleTable, renderLocalRoutes, renderRentals, applyNavOrder, syncExcelSuburbanEditor, renderCareersSection];
+      var fns = [applyEditableFieldsToDom, renderHomeRoutes, renderBusModels, renderSuburbanRoutes, renderScheduleTable, renderLocalRoutes, renderRentals, applyNavOrder, applyPageVisibility, applyMaintenance, renderBaggage, syncExcelSuburbanEditor, renderCareersSection];
       fns.forEach(function(f) { try { f(); } catch (e) {} });
     }
 
     function pullPublished() {
       return fetch('site-state.json?v=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).then(function(pub) {
+        window.__ctcPulled = true; try { applyMaintenance(); } catch (e) {}
         if (!pub || typeof pub !== 'object') return;
         if ((pub._publishedAt || 0) < (appState._savedAt || 0)) return;
         for (var k in pub) { if (Object.prototype.hasOwnProperty.call(pub, k)) appState[k] = pub[k]; }
         refreshAll();
-      }).catch(function() {});
+      }).catch(function() { window.__ctcPulled = true; try { applyMaintenance(); } catch (e) {} });
     }
 
     function ghCfg() { try { return JSON.parse(localStorage.getItem('ctc_gh_v1')) || {}; } catch (e) { return {}; } }
@@ -2809,6 +3084,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       try {
         localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(list));
       } catch (e) {}
+      setTimeout(upgradeLegacyPasswords, 0);
     }
 
     function loadRoleTemplates() {
@@ -2856,10 +3132,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     function syncAuthHeaderButton() {
+      try { syncMailNav(); } catch (e) {}
       try { renderRentals(); } catch (e) {}
       var btn = document.getElementById('auth-open-btn');
       var dict = I18N_DICT[currentLangMode] || I18N_DICT.kz;
       if (!btn) return;
+      btn.style.display = (currentStaffUser || isAdminAuthenticated) ? '' : 'none';
       if (currentStaffUser) {
         btn.textContent = '👤 ' + currentStaffUser.username;
       } else if (isAdminAuthenticated) {
@@ -3059,6 +3337,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       renderSuburbanRoutes();
       renderLocalRoutes();
       renderRentals();
+      syncMailNav();
       renderScheduleTable();
       renderCabinet();
       if (!silent) showToast('Режим администратора активирован');
@@ -3076,6 +3355,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       renderSuburbanRoutes();
       renderLocalRoutes();
       renderRentals();
+      syncMailNav();
       renderScheduleTable();
       renderCabinet();
       var cur = document.querySelector('.page-section:not(.hidden)');
@@ -3429,6 +3709,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       renderSuburbanRoutes();
       renderLocalRoutes();
       renderRentals();
+      syncMailNav();
       renderScheduleTable();
       renderCareersSection();
       applySeasonalHolidayAndWeatherTheme();
@@ -3439,9 +3720,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       setInterval(fetchAktauWeather, 600000);
 
       try {
-        if (window.location.search.indexOf('admin') !== -1) {
-          openPinModal();
-        } else if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+        if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
           unlockAdminMode(true);
         }
       } catch (e) {}
@@ -3480,16 +3759,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         logoClickCount++;
         clearTimeout(logoClickTimer);
         logoClickTimer = setTimeout(function() { logoClickCount = 0; }, 1800);
-        if (logoClickCount >= 5) {
-          logoClickCount = 0;
-          openPinModal();
+        if (logoClickCount >= 7) {
+        logoClickCount = 0;
+        openLoginGate();
         }
       });
 
       document.addEventListener('keydown', function(ev) {
         if (ev.ctrlKey && ev.shiftKey && (ev.key === 'E' || ev.key === 'e' || ev.key === 'У' || ev.key === 'у')) {
           ev.preventDefault();
-          openPinModal();
+          /* вход только через логотип */
         }
       });
 
@@ -3498,16 +3777,53 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       });
 
       document.getElementById('admin-pin-submit-btn').addEventListener('click', function() {
-        var val = document.getElementById('admin-pin-input').value;
-        if (val === getAdminPin()) {
-          document.getElementById('pin-modal').classList.add('hidden');
-          unlockAdminMode(false);
-        } else {
-          document.getElementById('admin-pin-error').classList.remove('hidden');
-        }
-      });
+      var val = document.getElementById('admin-pin-input').value;
+      var err = document.getElementById('admin-pin-error');
+      var cred = getAdminCred(), legacy = null;
+      try { legacy = localStorage.getItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {}
+      var fail = function(msg) { err.textContent = msg; err.classList.remove('hidden'); };
+      var lk = lockLeft('ctc_lock_admin');
+      if (lk > 0) { fail('Слишком много попыток. Подождите ' + lk + ' с.'); return; }
+      var done = function() {
+        err.classList.add('hidden');
+        document.getElementById('admin-pin-input').value = '';
+        var c = document.getElementById('admin-pin-confirm'); if (c) c.value = '';
+        clearFail('ctc_lock_admin');
+        document.getElementById('pin-modal').classList.add('hidden');
+        unlockAdminMode(false);
+      };
+      var save = function(c, msg) { try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {} done(); showToast(msg); };
+      var broken = function() { fail('Не удалось проверить пароль (нужен https-адрес сайта)'); };
+      if (!cred && !legacy) {
+        var conf = document.getElementById('admin-pin-confirm').value;
+        if (val.length < 10) { fail('Пароль должен быть не короче 10 символов'); return; }
+        if (val !== conf) { fail('Пароли не совпадают'); return; }
+        makeCred(val).then(function(c) { save(c, 'Пароль администратора создан'); }).catch(broken);
+        return;
+      }
+      if (!cred && legacy) {
+        if (val === legacy) makeCred(val).then(function(c) { save(c, 'Пароль сохранён в защищённом виде. Рекомендуем сменить его на длинный.'); }).catch(broken);
+        else { regFail('ctc_lock_admin'); fail('Неверный пароль'); }
+        return;
+      }
+      checkCred(val, cred).then(function(ok) {
+        if (ok) done(); else { regFail('ctc_lock_admin'); fail('Неверный пароль'); }
+      }).catch(broken);
+    });
 
-      document.getElementById('admin-exit-btn').addEventListener('click', lockAdminMode);
+    function syncPinModal() {
+      var m = document.getElementById('pin-modal');
+      if (!m || m.classList.contains('hidden')) return;
+      var first = false;
+      try { first = !getAdminCred() && !localStorage.getItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {}
+      document.getElementById('admin-pin-confirm').classList.toggle('hidden', !first);
+      document.getElementById('admin-pin-hint').textContent = first ? 'Первый вход на этом устройстве: придумайте пароль администратора (не короче 10 символов). В коде сайта пароль не хранится.' : '';
+      document.getElementById('admin-pin-input').placeholder = first ? 'Новый пароль (10+ символов)' : 'Пароль администратора';
+    }
+    new MutationObserver(syncPinModal).observe(document.getElementById('pin-modal'), { attributes: true, attributeFilter: ['class'] });
+    syncPinModal();
+
+    document.getElementById('admin-exit-btn').addEventListener('click', lockAdminMode);
       document.getElementById('admin-export-html-btn').addEventListener('click', exportStandaloneHtml);
 
       document.getElementById('admin-sys-check-toggle-btn').addEventListener('click', function() {
@@ -3572,14 +3888,17 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       });
 
       document.getElementById('admin-change-pin-btn').addEventListener('click', function() {
-        var np = window.prompt('Введите новый ПИН-код администратора (минимум 4 символа):');
-        if (np && np.length >= 4) {
-          try { localStorage.setItem(ADMIN_PIN_STORAGE_KEY, np); } catch (e) {}
-          showToast('ПИН-код администратора обновлён');
-        }
-      });
+      var cur = window.prompt('Текущий пароль администратора:');
+      if (cur === null) return;
+      checkCred(cur, getAdminCred()).then(function(ok) {
+        if (!ok) { showToast('Текущий пароль неверный'); return; }
+        var np = window.prompt('Новый пароль администратора (не короче 10 символов):');
+        if (!np || np.length < 10) { showToast('Пароль не изменён: нужно минимум 10 символов'); return; }
+        makeCred(np).then(function(c) { try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); } catch (e) {} showToast('Пароль администратора обновлён'); });
+      }).catch(function() { showToast('Не удалось проверить пароль'); });
+    });
 
-      document.getElementById('admin-reset-data-btn').addEventListener('click', function() {
+    document.getElementById('admin-reset-data-btn').addEventListener('click', function() {
         if (!document.getElementById('admin-reset-data-btn').dataset.armed) {
           document.getElementById('admin-reset-data-btn').dataset.armed = '1';
           showToast('Нажмите «↺ Сбросить к исходным» ещё раз для подтверждения');
@@ -3594,6 +3913,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         renderSuburbanRoutes();
         renderLocalRoutes();
         renderRentals();
+        syncMailNav();
         renderScheduleTable();
         renderCareersSection();
         showToast('Исходные данные восстановлены');
@@ -3970,8 +4290,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         var pos = document.getElementById('admin-create-pos').value.replace(/^\s+|\s+$/g, '');
         var un = document.getElementById('admin-create-username').value.replace(/^\s+|\s+$/g, '');
         var pw = document.getElementById('admin-create-password').value;
-        if (!fn || !pos || !un || !pw) {
-          showToast('Заполните все поля нового сотрудника');
+        if (!fn || !pos || !un || !pw || pw.length < 8) {
+          showToast('Заполните все поля (пароль не короче 8 символов)');
           return;
         }
         var list = loadStaffAccounts();
@@ -4042,7 +4362,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
             var savedCreds = JSON.parse(localStorage.getItem(SAVED_CREDS_STORAGE_KEY) || 'null');
             if (savedCreds) {
               document.getElementById('login-username').value = savedCreds.u || '';
-              document.getElementById('login-password').value = savedCreds.p || '';
+              document.getElementById('login-password').value = '';
             }
           } catch (e) {}
         }
@@ -4100,59 +4420,60 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       });
 
       document.getElementById('staff-login-form').addEventListener('submit', function(ev) {
-        ev.preventDefault();
-        var un = document.getElementById('login-username').value.replace(/^\s+|\s+$/g, '');
-        var pw = document.getElementById('login-password').value;
-        var list = loadStaffAccounts();
-        var found = null;
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].username === un && list[i].password === pw) {
-            found = list[i];
-            break;
-          }
-        }
-        if (!found) {
-          showToast('Неверный логин или пароль');
-          return;
-        }
-        if (found.status !== 'approved') {
-          showToast('Ваш аккаунт ещё не подтверждён администратором');
-          return;
-        }
-        currentStaffUser = found;
+      ev.preventDefault();
+      var un = document.getElementById('login-username').value.replace(/^\s+|\s+$/g, '');
+      var pw = document.getElementById('login-password').value;
+      var lk = lockLeft('ctc_lock_staff');
+      if (lk > 0) { showToast('Слишком много попыток входа. Подождите ' + lk + ' с.'); return; }
+      var list = loadStaffAccounts(), cand = null;
+      for (var i = 0; i < list.length; i++) { if (list[i].username === un) { cand = list[i]; break; } }
+      var verify = cand ? (cand.cred ? checkCred(pw, cand.cred) : Promise.resolve(typeof cand.password === 'string' && cand.password === pw)) : checkCred(pw, null);
+      verify.then(function(ok) {
+        if (!ok) { regFail('ctc_lock_staff'); showToast('Неверный логин или пароль'); return; }
+        if (cand.status !== 'approved') { showToast('Ваш аккаунт ещё не подтверждён администратором'); return; }
+        clearFail('ctc_lock_staff');
+        currentStaffUser = cand;
         if (document.getElementById('remember-staff-creds').checked) {
-          try { localStorage.setItem(SAVED_CREDS_STORAGE_KEY, JSON.stringify({ u: un, p: pw })); } catch (e) {}
+          try { localStorage.setItem(SAVED_CREDS_STORAGE_KEY, JSON.stringify({ u: un })); } catch (e) {}
+        } else {
+          try { localStorage.removeItem(SAVED_CREDS_STORAGE_KEY); } catch (e) {}
         }
+        document.getElementById('login-password').value = '';
         document.getElementById('auth-modal').classList.add('hidden');
-        if (found.isAdmin) unlockAdminMode(true);
+        if (cand.isAdmin) unlockAdminMode(true);
+        syncMailNav();
         renderCabinet();
         switchPageTab('cabinet');
-        showToast('Добро пожаловать, ' + found.fullName);
-      });
+        showToast('Добро пожаловать, ' + cand.fullName);
+        upgradeLegacyPasswords();
+      }).catch(function() { showToast('Не удалось проверить пароль (нужен https-адрес сайта)'); });
+    });
 
-      document.getElementById('change-password-form').addEventListener('submit', function(ev) {
-        ev.preventDefault();
-        if (!currentStaffUser) return;
-        var oldPw = document.getElementById('old-password-input').value;
-        var newPw = document.getElementById('new-password-input').value;
-        if (oldPw !== currentStaffUser.password) {
-          showToast('Старый пароль указан неверно');
-          return;
-        }
-        var list = loadStaffAccounts();
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].username === currentStaffUser.username) {
-            list[i].password = newPw;
-            currentStaffUser.password = newPw;
-            break;
-          }
-        }
-        saveStaffAccounts(list);
-        ev.target.reset();
-        showToast('Пароль успешно изменён');
-      });
+    document.getElementById('change-password-form').addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      if (!currentStaffUser) return;
+      var oldPw = document.getElementById('old-password-input').value;
+      var newPw = document.getElementById('new-password-input').value;
+      if (newPw.length < 8) { showToast('Новый пароль должен быть не короче 8 символов'); return; }
+      var list = loadStaffAccounts(), idx = -1;
+      for (var i = 0; i < list.length; i++) { if (list[i].username === currentStaffUser.username) { idx = i; break; } }
+      if (idx < 0) return;
+      var u = list[idx];
+      var chk = u.cred ? checkCred(oldPw, u.cred) : Promise.resolve(typeof u.password === 'string' && u.password === oldPw);
+      chk.then(function(ok) {
+        if (!ok) { showToast('Старый пароль указан неверно'); return; }
+        return makeCred(newPw).then(function(c) {
+          var cur = loadStaffAccounts();
+          for (var j = 0; j < cur.length; j++) { if (cur[j].username === u.username) { cur[j].cred = c; delete cur[j].password; } }
+          currentStaffUser.cred = c; delete currentStaffUser.password;
+          saveStaffAccounts(cur);
+          ev.target.reset();
+          showToast('Пароль успешно изменён');
+        });
+      }).catch(function() { showToast('Не удалось изменить пароль'); });
+    });
 
-      document.getElementById('profile-go-cabinet-btn').addEventListener('click', function() {
+    document.getElementById('profile-go-cabinet-btn').addEventListener('click', function() {
         document.getElementById('auth-modal').classList.add('hidden');
         switchPageTab('cabinet');
       });
@@ -4225,8 +4546,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       function savePal(P) { try { localStorage.setItem('ctc_palette_v1', JSON.stringify(P)); } catch (e) {} applyPal(P); }
       function overlay(html) {
         var ov = document.createElement('div');
-        ov.className = 'fixed inset-0 z-[95] bg-slate-950/70 flex items-center justify-center p-3 no-print';
-        ov.innerHTML = '<div class="bg-white text-slate-900 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3">' + html + '</div>';
+        ov.className = 'fixed inset-0 z-[95] bg-slate-950/70 flex items-center justify-center p-3 no-print'; ov.style.cssText = 'position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(2,6,23,.7)';
+        ov.innerHTML = '<div class="bg-white text-slate-900 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3" style="background:#fff;color:#0f172a;border-radius:16px;width:100%;max-width:448px;max-height:90vh;overflow-y:auto;padding:16px">' + html + '</div>';
         ov.addEventListener('click', function(e) { if (e.target === ov || e.target.closest('[data-close-ov]')) ov.remove(); });
         document.body.appendChild(ov);
         return ov;
@@ -4320,6 +4641,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       applyNavOrder();
       renderLocalRoutes();
       renderRentals();
+      syncMailNav();
       applyPal(loadPal());
       idbGet('state').then(function(json) {
         if (!json) return;
@@ -4382,6 +4704,234 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           return;
         }
       });
+            // ===== v7: безопасность =====
+      try {
+        var sc = JSON.parse(localStorage.getItem(SAVED_CREDS_STORAGE_KEY) || 'null');
+        if (sc && sc.p) localStorage.setItem(SAVED_CREDS_STORAGE_KEY, JSON.stringify({ u: sc.u }));
+      } catch (e) {}
+      upgradeLegacyPasswords();
+      syncMailNav();
+            // ===== v8: видимость страниц для гостей и сотрудников =====
+      document.getElementById('admin-visibility-btn').addEventListener('click', function() {
+        var ov = overlay('<div class="font-black text-base">👁 Видимость страниц</div><p class="text-xs text-slate-500">Отметьте, для кого скрыть страницу. Вы как администратор видите все страницы: скрытые помечены значком 🙈 и жёлтой плашкой. Скрытие убирает страницу из меню и закрывает переход на неё. Не размещайте на скрытых страницах секретные данные. Чтобы изменения увидели все, нажмите «Опубликовать для всех».</p><div id="vis-list" class="space-y-1"></div><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Готово</button>');
+        function draw() {
+          var hp = appState.hiddenPages || {}, html = '';
+          Array.prototype.forEach.call(document.querySelectorAll('[data-page-tab]'), function(b) {
+            var tab = b.getAttribute('data-page-tab');
+            if (VIS_EXCLUDED.indexOf(tab) >= 0) return;
+            var cl = b.cloneNode(true), bd = cl.querySelector('.ctc-vis-badge'); if (bd) bd.remove();
+            var h = hp[tab] || {};
+            html += '<div class="flex items-center gap-2 border border-slate-200 rounded-lg px-2 py-1' + ((h.guest || h.staff) ? ' bg-amber-50' : '') + '"><span class="flex-1 text-xs font-bold">' + escapeHtml(cl.textContent.trim()) + '</span><label class="text-[11px] font-bold whitespace-nowrap"><input type="checkbox" data-vis="' + tab + ':guest" ' + (h.guest ? 'checked' : '') + ' /> гостям</label><label class="text-[11px] font-bold whitespace-nowrap"><input type="checkbox" data-vis="' + tab + ':staff" ' + (h.staff ? 'checked' : '') + ' /> сотрудникам</label></div>';
+          });
+          ov.querySelector('#vis-list').innerHTML = html;
+        }
+        ov.addEventListener('change', function(e) {
+          var c = e.target.closest('[data-vis]'); if (!c) return;
+          var q = c.getAttribute('data-vis').split(':');
+          var hp = (appState.hiddenPages = appState.hiddenPages || {});
+          var h = hp[q[0]] || (hp[q[0]] = { guest: false, staff: false });
+          h[q[1]] = c.checked;
+          if (!h.guest && !h.staff) delete hp[q[0]];
+          saveAppState(); applyPageVisibility(); draw();
+        });
+        draw();
+      });
+            // ===== v9: вход админа (пароль + ключ-файл + код из почты), безопасность, тех. работы =====
+      var SEC_KEY = 'ctc_sec_v1';
+      function secGet() {
+        var d = { user: 'admin', email: 'caspiy.itotdel@outlook.com', ejs: { service: '', template: '', key: '' }, requireKey: false, require2fa: false, keyHash: '' };
+        try { var o = JSON.parse(localStorage.getItem(SEC_KEY) || 'null'); if (o) for (var k in o) d[k] = o[k]; } catch (e) {}
+        return d;
+      }
+      function secSet(o) { try { localStorage.setItem(SEC_KEY, JSON.stringify(o)); } catch (e) {} }
+      function sha256hex(str) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(bytesToHex); }
+      function maskEmail(e) { var p = String(e).split('@'); return (p[0] || '').slice(0, 2) + '***@' + (p[1] || ''); }
+      function finishAdminLogin() {
+        var m = document.getElementById('auth-modal'); if (m) m.classList.add('hidden');
+        document.getElementById('login-password').value = '';
+        clearFail('ctc_lock_admin');
+        unlockAdminMode(false);
+      }
+      function askKeyFile(sec) {
+        return new Promise(function(res, rej) {
+          var ov = overlay('<div class="font-black text-base">🔑 Ключ-файл администратора</div><p class="text-xs text-slate-600">Выберите файл ключа (.ctckey), который хранится у вас на ноутбуке или телефоне.</p><input type="file" id="k-file" accept=".ctckey,application/json" class="text-xs" /><div id="k-msg" class="text-xs font-bold text-rose-600"></div><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">Отмена</button>');
+          ov.addEventListener('click', function(e) { if (e.target === ov || e.target.closest('[data-close-ov]')) rej(new Error('cancel')); });
+          ov.querySelector('#k-file').addEventListener('change', function(e) {
+            var f = e.target.files[0]; if (!f) return;
+            var r = new FileReader();
+            r.onload = function() {
+              var msg = ov.querySelector('#k-msg');
+              try {
+                var o = JSON.parse(r.result);
+                sha256hex(String(o.secret || '')).then(function(h) {
+                  if (o.app === 'caspian-trans-admin-key' && h === sec.keyHash) { ov.remove(); res(); }
+                  else { regFail('ctc_lock_admin'); msg.textContent = 'Этот ключ не подходит'; }
+                });
+              } catch (x) { msg.textContent = 'Файл ключа повреждён'; }
+            };
+            r.readAsText(f);
+          });
+        });
+      }
+      function askEmailCode(sec) {
+        return new Promise(function(res, rej) {
+          if (!(sec.ejs.service && sec.ejs.template && sec.ejs.key)) { showToast('Код из почты включён, но не настроен EmailJS (🔐 Безопасность)'); rej(new Error('noejs')); return; }
+          var arr = new Uint32Array(1); crypto.getRandomValues(arr);
+          var code = String(100000 + (arr[0] % 900000)), exp = Date.now() + 10 * 60000, tries = 0;
+          fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: sec.ejs.service, template_id: sec.ejs.template, user_id: sec.ejs.key, template_params: { to_email: sec.email, code: code, site: 'Caspian Trans Corporation', time: fmtDT(new Date()) } }) }).then(function(r) {
+            if (!r.ok) throw new Error('send');
+            var ov = overlay('<div class="font-black text-base">✉️ Код из письма</div><p class="text-xs text-slate-600">Мы отправили 6-значный код на ' + escapeHtml(maskEmail(sec.email)) + '. Он действует 10 минут.</p><input id="c-in" inputmode="numeric" maxlength="6" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-lg tracking-widest text-center" /><div id="c-msg" class="text-xs font-bold text-rose-600"></div><div class="flex gap-2"><button type="button" id="c-ok" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Подтвердить</button><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold ml-auto">Отмена</button></div>');
+            ov.addEventListener('click', function(e) { if (e.target === ov || e.target.closest('[data-close-ov]')) rej(new Error('cancel')); });
+            ov.querySelector('#c-ok').addEventListener('click', function() {
+              var v = ov.querySelector('#c-in').value.trim(), msg = ov.querySelector('#c-msg');
+              if (Date.now() > exp) { msg.textContent = 'Код устарел, войдите заново'; return; }
+              if (v === code) { ov.remove(); res(); return; }
+              tries++; regFail('ctc_lock_admin');
+              if (tries >= 3) { ov.remove(); rej(new Error('tries')); } else msg.textContent = 'Неверный код';
+            });
+          }).catch(function() { showToast('Не удалось отправить код на почту. Проверьте настройки EmailJS.'); rej(new Error('send')); });
+        });
+      }
+      function firstRunAdmin() {
+        var cls = 'w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs';
+        var ov = overlay('<div class="font-black text-base">Первый вход администратора</div><p class="text-xs text-slate-600">Придумайте пароль (не короче 10 символов). В коде сайта пароль не хранится.</p><input id="fa-p1" type="password" autocomplete="new-password" placeholder="Пароль администратора" class="' + cls + '" /><input id="fa-p2" type="password" autocomplete="new-password" placeholder="Повторите пароль" class="' + cls + '" /><input id="fa-mail" value="' + escapeHtml(secGet().email) + '" class="' + cls + '" /><div id="fa-msg" class="text-xs font-bold text-rose-600"></div><button type="button" id="fa-ok" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Создать и войти</button>');
+        ov.querySelector('#fa-ok').addEventListener('click', function() {
+          var p1 = ov.querySelector('#fa-p1').value, p2 = ov.querySelector('#fa-p2').value, mail = ov.querySelector('#fa-mail').value.trim(), msg = ov.querySelector('#fa-msg');
+          if (p1.length < 10) { msg.textContent = 'Пароль должен быть не короче 10 символов'; return; }
+          if (p1 !== p2) { msg.textContent = 'Пароли не совпадают'; return; }
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { msg.textContent = 'Укажите корректный e-mail'; return; }
+          makeCred(p1).then(function(c) {
+            try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); } catch (e) {}
+            var sec = secGet(); sec.email = mail; secSet(sec);
+            ov.remove(); finishAdminLogin();
+            showToast('Пароль создан. Рекомендуем в «🔐 Безопасность» включить ключ-файл и код из почты.');
+          }).catch(function() { msg.textContent = 'Нужен защищённый адрес сайта (https)'; });
+        });
+      }
+      function adminLogin(pw) {
+        var sec = secGet(), cred = getAdminCred();
+        var lk = lockLeft('ctc_lock_admin');
+        if (lk > 0) { showToast('Слишком много попыток. Подождите ' + lk + ' с.'); return; }
+        if (!cred) { firstRunAdmin(); return; }
+        checkCred(pw, cred).then(function(ok) {
+          if (!ok) { regFail('ctc_lock_admin'); showToast('Неверный логин или пароль'); return; }
+          var chain = Promise.resolve();
+          if (sec.requireKey && sec.keyHash) chain = chain.then(function() { return askKeyFile(sec); });
+          if (sec.require2fa) chain = chain.then(function() { return askEmailCode(sec); });
+          chain.then(finishAdminLogin).catch(function() { showToast('Вход отменён или не пройден'); });
+        }).catch(function() { showToast('Не удалось проверить пароль (нужен https-адрес сайта)'); });
+      }
+      document.getElementById('staff-login-form').addEventListener('submit', function(ev) {
+        var un = document.getElementById('login-username').value.replace(/^\s+|\s+$/g, '');
+        if (un.toLowerCase() === String(secGet().user).toLowerCase()) {
+          ev.preventDefault(); ev.stopImmediatePropagation();
+          adminLogin(document.getElementById('login-password').value);
+        }
+      }, true);
+      var mtClicks = 0, mtTimer = null;
+      document.addEventListener('click', function(e) {
+        if (!(e.target.closest && e.target.closest('#maint-logo'))) return;
+        mtClicks++; clearTimeout(mtTimer); mtTimer = setTimeout(function() { mtClicks = 0; }, 1800);
+        if (mtClicks >= 7) { mtClicks = 0; openLoginGate(); }
+      });
+
+      document.getElementById('admin-security-btn').addEventListener('click', function() {
+        var sec = secGet(), cls = 'w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs';
+        var ov = overlay('<div class="font-black text-base">🔐 Безопасность входа администратора</div><label class="text-[11px] font-bold">Логин администратора<input id="sc-user" value="' + escapeHtml(sec.user) + '" class="' + cls + '" /></label><label class="text-[11px] font-bold">E-mail администратора (для кода входа)<input id="sc-mail" value="' + escapeHtml(sec.email) + '" class="' + cls + '" /></label><div class="rounded-lg border border-slate-200 p-2 space-y-1"><label class="text-xs font-bold"><input type="checkbox" id="sc-2fa" ' + (sec.require2fa ? 'checked' : '') + ' /> Требовать код из письма при входе</label><input id="sc-svc" placeholder="EmailJS Service ID" value="' + escapeHtml(sec.ejs.service) + '" class="' + cls + '" /><input id="sc-tpl" placeholder="EmailJS Template ID" value="' + escapeHtml(sec.ejs.template) + '" class="' + cls + '" /><input id="sc-key" placeholder="EmailJS Public Key" value="' + escapeHtml(sec.ejs.key) + '" class="' + cls + '" /><p class="text-[10px] text-slate-500">Письма отправляет сервис emailjs.com (бесплатный тариф). В шаблоне используйте переменные {{to_email}} и {{code}}.</p></div><div class="rounded-lg border border-slate-200 p-2 space-y-1"><label class="text-xs font-bold"><input type="checkbox" id="sc-reqkey" ' + (sec.requireKey ? 'checked' : '') + ' ' + (sec.keyHash ? '' : 'disabled') + ' /> Требовать ключ-файл при входе</label><div class="text-[11px] text-slate-600">' + (sec.keyHash ? 'Ключ создан на этом устройстве.' : 'Ключ ещё не создан.') + '</div><button type="button" id="sc-newkey" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Создать новый ключ-файл и скачать</button></div><p class="text-[10px] text-slate-500">Ключ-файл храните только на своём ноутбуке или телефоне и не пересылайте. Эти проверки защищают вход в админ-режим; настоящая защита публикации — токен GitHub и двухфакторная защита вашего аккаунта GitHub.</p><div id="sc-msg" class="text-xs font-bold"></div><div class="flex gap-2"><button type="button" id="sc-save" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Сохранить</button><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold ml-auto">Закрыть</button></div>');
+        var msg = ov.querySelector('#sc-msg');
+        ov.querySelector('#sc-newkey').addEventListener('click', function() {
+          var a = new Uint8Array(32); crypto.getRandomValues(a); var secret = bytesToHex(a);
+          sha256hex(secret).then(function(h) {
+            var cur = secGet(); cur.keyHash = h; secSet(cur);
+            var blob = new Blob([JSON.stringify({ app: 'caspian-trans-admin-key', v: 1, created: new Date().toISOString(), secret: secret }, null, 1)], { type: 'application/json' });
+            var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'caspian-admin-key.ctckey';
+            document.body.appendChild(link); link.click(); link.remove();
+            var cb = ov.querySelector('#sc-reqkey'); cb.disabled = false; cb.checked = true;
+            msg.className = 'text-xs font-bold text-emerald-700'; msg.textContent = 'Ключ-файл скачан. Сохраните его в надёжном месте и нажмите «Сохранить».';
+          });
+        });
+        ov.querySelector('#sc-save').addEventListener('click', function() {
+          var cur = secGet(), mail = ov.querySelector('#sc-mail').value.trim(), user = ov.querySelector('#sc-user').value.trim();
+          if (!user || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { msg.className = 'text-xs font-bold text-rose-600'; msg.textContent = 'Проверьте логин и e-mail'; return; }
+          cur.user = user; cur.email = mail; cur.ejs = { service: ov.querySelector('#sc-svc').value.trim(), template: ov.querySelector('#sc-tpl').value.trim(), key: ov.querySelector('#sc-key').value.trim() };
+          cur.require2fa = ov.querySelector('#sc-2fa').checked; cur.requireKey = ov.querySelector('#sc-reqkey').checked && !!cur.keyHash;
+          if (cur.require2fa && !(cur.ejs.service && cur.ejs.template && cur.ejs.key)) { msg.className = 'text-xs font-bold text-rose-600'; msg.textContent = 'Для кода из письма заполните данные EmailJS'; return; }
+          secSet(cur); msg.className = 'text-xs font-bold text-emerald-700'; msg.textContent = 'Сохранено';
+        });
+      });
+
+      document.getElementById('admin-maint-btn').addEventListener('click', function() {
+        var m = appState.maintenance = appState.maintenance || { on: false, title: '', message: '', photos: {} };
+        m.photos = m.photos || {};
+        var cls = 'w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs', SN = { winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень' };
+        var ov = overlay('<div class="font-black text-base">🛠 Технические работы</div><p class="text-xs text-slate-600">Когда режим включён, гости видят заставку с городом Актау, а вы и вошедшие сотрудники работаете с сайтом как обычно. Чтобы заставку увидели все, режим нужно опубликовать (это делается кнопкой ниже, если подключён GitHub).</p><button type="button" id="mt-toggle" class="w-full px-3 py-2.5 rounded-xl text-sm font-extrabold ' + (m.on ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') + '">' + (m.on ? 'ВЫКЛЮЧИТЬ технические работы' : 'ВКЛЮЧИТЬ технические работы') + '</button><input id="mt-t" value="' + escapeHtml(m.title) + '" class="' + cls + '" /><textarea id="mt-m" rows="3" class="' + cls + '">' + escapeHtml(m.message) + '</textarea><div class="text-[11px] font-bold">Фон по сезонам (фото Актау с дрона). Без фото показывается иллюстрация:</div>' + Object.keys(SN).map(function(k) { return '<label class="flex items-center gap-2 text-[11px]"><span class="w-12 font-bold">' + SN[k] + '</span><input type="file" accept="image/*" data-mt-photo="' + k + '" class="text-[11px] flex-1" />' + (m.photos[k] ? '<span class="text-emerald-700 font-bold">✓</span>' : '') + '</label>'; }).join('') + '<div id="mt-msg" class="text-xs font-bold text-slate-600"></div><div class="flex gap-2"><button type="button" id="mt-save" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Сохранить текст</button><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold ml-auto">Закрыть</button></div>');
+        var msg = ov.querySelector('#mt-msg');
+        var pub = function() {
+          var c = ghCfg();
+          if (c.repo && c.token) { msg.textContent = 'Публикую…'; publishToGithub(c).then(function() { msg.className = 'text-xs font-bold text-emerald-700'; msg.textContent = '✓ Опубликовано для всех (около минуты)'; }).catch(function(err) { msg.className = 'text-xs font-bold text-rose-600'; msg.textContent = 'Ошибка публикации: ' + err.message; }); }
+          else { msg.textContent = 'Сохранено на этом устройстве. Нажмите «🌐 Опубликовать для всех», чтобы заставку увидели гости.'; }
+        };
+        ov.querySelector('#mt-toggle').addEventListener('click', function() {
+          m.title = ov.querySelector('#mt-t').value; m.message = ov.querySelector('#mt-m').value;
+          m.on = !m.on; saveAppState(); applyMaintenance();
+          this.textContent = m.on ? 'ВЫКЛЮЧИТЬ технические работы' : 'ВКЛЮЧИТЬ технические работы';
+          this.className = 'w-full px-3 py-2.5 rounded-xl text-sm font-extrabold ' + (m.on ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white');
+          pub();
+        });
+        ov.querySelector('#mt-save').addEventListener('click', function() { m.title = ov.querySelector('#mt-t').value; m.message = ov.querySelector('#mt-m').value; saveAppState(); pub(); });
+        ov.addEventListener('change', function(e) {
+          var inp = e.target.closest('[data-mt-photo]'); if (!inp) return;
+          readFileAsDataUrl(inp.files[0], 1500, function(url) { if (!url) return; m.photos[inp.getAttribute('data-mt-photo')] = url; saveAppState(); msg.textContent = 'Фото сохранено'; });
+        });
+      });
+      applyMaintenance();
+            // ===== v10: тариф багажа, переводы меню, печать на весь лист =====
+      [['suburban', 'nav_suburban'], ['mail', 'nav_mail'], ['intercity', 'nav_intercity'], ['local', 'nav_local'], ['rental', 'nav_rental']].forEach(function(x) {
+        var b = document.querySelector('[data-page-tab="' + x[0] + '"]'); if (b) b.setAttribute('data-i18n', x[1]);
+      });
+      document.addEventListener('focusout', function(e) {
+        var el = e.target.closest && e.target.closest('[data-bg]');
+        if (!el || !isAdminAuthenticated) return;
+        var B = appState.baggage = appState.baggage || JSON.parse(JSON.stringify(DEFAULT_STATE.baggage));
+        var kind = el.getAttribute('data-bg'), a = +el.getAttribute('data-bg-a'), b = el.getAttribute('data-bg-b');
+        var txt = el.textContent.replace(/\s+/g, ' ').trim();
+        if (kind === 'sz') B.sizes[a][b] = txt.replace(/%/g, '');
+        else if (kind === 'pr') B.routes[a].p[+b] = txt;
+        else if (kind === 'rn') B.routes[a].n[currentLangMode] = txt;
+        saveAppState();
+      });
+      (function() {
+        var A4W = 1077, A4H = 748;
+        window.addEventListener('beforeprint', function() {
+          var old = document.getElementById('ctc-print-sheet'); if (old) old.remove();
+          var bag = document.getElementById('page-baggage');
+          var useBag = !!(bag && !bag.classList.contains('hidden'));
+          var src = document.getElementById(useBag ? 'baggage-print-root' : 'board-print-root');
+          if (!src) return;
+          var sheet = document.createElement('div'); sheet.id = 'ctc-print-sheet';
+          var root = src.cloneNode(true); root.removeAttribute('id');
+          root.querySelectorAll('.no-print,.admin-only-block').forEach(function(n) { n.remove(); });
+          root.querySelectorAll('[contenteditable]').forEach(function(n) { n.removeAttribute('contenteditable'); });
+          root.querySelectorAll('.cell-soon-departure').forEach(function(n) { n.classList.remove('cell-soon-departure'); });
+          root.querySelectorAll('th[colspan="2"]').forEach(function(n) { n.setAttribute('colspan', '1'); });
+          root.classList.remove('hidden');
+          sheet.appendChild(root); document.body.appendChild(sheet);
+          root.style.maxWidth = 'none'; root.style.margin = '0'; root.style.borderRadius = '0'; root.style.transformOrigin = 'top left'; root.style.transform = 'none';
+          var hAt = function(w) { root.style.width = w + 'px'; return root.getBoundingClientRect().height; };
+          var res, scale, lo = 500, hi = 2600;
+          var hTop = hAt(hi);
+          if (hTop * (A4W / hi) > A4H) { res = hi; scale = A4H / hTop; }
+          else {
+            for (var k = 0; k < 16; k++) { var mid = (lo + hi) / 2; if (hAt(mid) * (A4W / mid) <= A4H) hi = mid; else lo = mid; }
+            res = hi; scale = A4W / res;
+          }
+          var fh = hAt(res);
+          root.style.width = res + 'px'; root.style.transform = 'scale(' + scale + ')';
+          sheet.style.height = Math.min(A4H, Math.ceil(fh * scale)) + 'px'; sheet.style.overflow = 'hidden';
+        });
+        window.addEventListener('afterprint', function() { var sh = document.getElementById('ctc-print-sheet'); if (sh) sh.remove(); });
+      })();
+      try { renderBaggage(); applyLanguageUi(); } catch (e) {}
       // ===== ДОБАВЛЕНО: фото схем, печать писем, автоподбор шрифта =====
       function hasPh(u) { return !!u && u.indexOf('placehold.co') < 0; }
       document.addEventListener('change', function(e) {
