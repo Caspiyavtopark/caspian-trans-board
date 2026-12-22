@@ -1014,12 +1014,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           <div class="text-xs font-extrabold text-slate-800">Создать аккаунт сотрудника (администратор)</div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
             <input type="text" id="admin-create-fullname" placeholder="ФИО сотрудника" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
-            <input type="text" id="admin-create-pos" placeholder="Должность / Роль" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+            <select id="admin-create-role" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></select><input type="hidden" id="admin-create-pos" />
             <input type="text" id="admin-create-username" placeholder="Логин" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
             <input type="password" id="admin-create-password" autocomplete="new-password" placeholder="Пароль" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+<div class="sm:col-span-4 text-[11px] text-slate-500">Пароль: минимум 4 символа, без верхнего ограничения (буквы, цифры, символы).</div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap gap-3">
+            <div class="flex flex-wrap gap-3" style="display:none">
               <label class="inline-flex items-center gap-1"><input type="checkbox" id="admin-create-perm-admin" /> Доступ администратора</label>
               <label class="inline-flex items-center gap-1"><input type="checkbox" id="admin-create-perm-refunds" /> Возвраты</label>
               <label class="inline-flex items-center gap-1"><input type="checkbox" id="admin-create-perm-hr" /> Отдел кадров</label>
@@ -1197,8 +1198,22 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) -->
   <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 max-w-sm px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-amber-400/60"></div>
 
-  <footer id="site-footer" class="no-print mt-auto w-full px-3 py-3 text-center text-[11px] text-slate-300 border-t border-white/10 bg-slate-950/50"><div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3"><span>© ТОО «Caspian Trans Corporation», Актау</span><button type="button" id="palette-btn" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white">🎨 Палитра сайта</button></div></footer>
+  <footer id="site-footer" class="no-print mt-auto w-full px-3 py-3 text-center text-[11px] text-slate-300 border-t border-white/10 bg-slate-950/50"><div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-3"><span>© ТОО «Caspian Trans Corporation», Актау</span><span id="ctc-ver" class="opacity-70">v12</span><button type="button" id="palette-btn" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white">🎨 Палитра сайта</button></div></footer>
 <script>
+    // ===== Настройки API (Google Apps Script) =====
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz3Xp7mRJkpZTtw_IwsHEd_N6ltftqKMJwYkW4LhBsGe7O5UQxqKfUt2sQUGyyWrMYOEw/exec';
+    // Роли сотрудников. Чтобы добавить новую роль, допишите строку { value: '...', label: '...' }.
+    const ROLES = [
+      { value: 'admin', label: 'Админ' },
+      { value: 'refunds', label: 'Возвраты' },
+      { value: 'hr', label: 'Кадры' },
+      { value: 'dispatch', label: 'Диспетчерская' },
+      { value: 'rental', label: 'Аренда транспорта' }
+    ];
+    // Данные текущего пользователя хранятся только в памяти страницы (не в localStorage/HTML).
+    var currentUser = null;      // { login, role, name }
+    var __cred = null;           // { login, password } — только для роли admin, нужен для админ-запросов
+    var __staffCache = [];       // список сотрудников из API (только в памяти)
     var STORAGE_KEY = 'caspian_trans_unified_v8';
     var REFUNDS_STORAGE_KEY = 'caspian_trans_refund_requests_v5';
     var STAFF_STORAGE_KEY = 'caspian_trans_staff_accounts_v3';
@@ -2432,6 +2447,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     function openLoginGate() {
       var m = document.getElementById('auth-modal');
       if (!m) return;
+      if (!currentStaffUser) {
+        var pb0 = document.getElementById('staff-profile-box'), fb0 = document.getElementById('auth-forms-container'), ti0 = document.getElementById('auth-modal-title');
+        if (pb0) pb0.classList.add('hidden');
+        if (fb0) fb0.classList.remove('hidden');
+        if (ti0) ti0.textContent = 'Вход для сотрудников';
+      }
       m.classList.remove('hidden');
       var t = document.getElementById('tab-login-btn'); if (t) t.click();
       var u = document.getElementById('login-username'); if (u) { try { u.focus(); } catch (e) {} }
@@ -2521,6 +2542,61 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       box.innerHTML = h;
     }
 
+    function setVerStamp(t) { var el = document.getElementById('ctc-ver'); if (el) el.textContent = t; }
+    function quickHash(str) {
+      var h1 = 0x811c9dc5, h2 = 5381;
+      for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = (Math.imul(h2, 33) ^ c) >>> 0; }
+      return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8) + str.length.toString(16);
+    }
+    function publishToGithub_raw(cfg) {
+      var branch = cfg.branch || 'main', base = 'https://api.github.com/repos/' + cfg.repo;
+      var H = { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+      var say = function(t) { var m = document.getElementById('gh-msg'); if (m) m.textContent = t; };
+      var call = function(method, path, body) {
+        return fetch(base + path, { method: method, headers: H, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }).then(function(r) {
+          if (!r.ok) return r.text().then(function(t) {
+            var hint = r.status === 401 ? ' (неверный токен)' : (r.status === 403 || r.status === 404 ? ' (нет доступа: проверьте репозиторий и право токена Contents: Read and write)' : '');
+            throw new Error('GitHub ' + r.status + hint);
+          });
+          return r.json();
+        });
+      };
+      appState._savedAt = Date.now();
+      var pub = JSON.parse(JSON.stringify(appState));
+      pub._publishedAt = appState._savedAt;
+      var files = {};
+      var swap = function(v) {
+        if (typeof v === 'string') {
+          var m = /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,(.+)$/.exec(v);
+          if (m) { var ext = m[1] === 'jpeg' ? 'jpg' : (m[1] === 'svg+xml' ? 'svg' : m[1]); var key = 'uploads/' + quickHash(m[2]) + '.' + ext; files[key] = m[2]; return key; }
+          return v;
+        }
+        if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) v[i] = swap(v[i]); }
+        else if (v && typeof v === 'object') { for (var k in v) { if (Object.prototype.hasOwnProperty.call(v, k)) v[k] = swap(v[k]); } }
+        return v;
+      };
+      swap(pub);
+      var json = JSON.stringify(pub), paths = Object.keys(files), tree = [], headSha;
+      say('Подключаюсь к GitHub…');
+      return call('GET', '/git/ref/heads/' + branch).then(function(ref) {
+        headSha = ref.object.sha;
+        return call('GET', '/git/commits/' + headSha);
+      }).then(function(commit) {
+        var seq = Promise.resolve(), n = 0;
+        paths.forEach(function(p) {
+          seq = seq.then(function() { say('Загружаю фото ' + (++n) + ' из ' + paths.length + '…'); return call('POST', '/git/blobs', { content: files[p], encoding: 'base64' }); }).then(function(b) { tree.push({ path: p, mode: '100644', type: 'blob', sha: b.sha }); });
+        });
+        return seq.then(function() { say('Сохраняю данные сайта…'); return call('POST', '/git/blobs', { content: json, encoding: 'utf-8' }); }).then(function(jb) {
+          tree.push({ path: 'site-state.json', mode: '100644', type: 'blob', sha: jb.sha });
+          return call('POST', '/git/trees', { base_tree: commit.tree.sha, tree: tree });
+        });
+      }).then(function(t) {
+        return call('POST', '/git/commits', { message: 'Обновление сайта ' + new Date().toISOString(), tree: t.sha, parents: [headSha] });
+      }).then(function(c) {
+        return call('PATCH', '/git/refs/heads/' + branch, { sha: c.sha, force: false });
+      }).then(function() { saveAppState(); });
+    }
+
     var __pubTimer = null;
     function setPubStatus(dirty) {
       window.__ctcDirty = dirty;
@@ -2542,6 +2618,149 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     function publishToGithub(cfg) {
       window.__ctcPublishing = true;
       return publishToGithub_raw(cfg).then(function() { window.__ctcPublishing = false; setPubStatus(false); }, function(e) { window.__ctcPublishing = false; throw e; });
+    }
+
+    function apiPost(payload) {
+      return fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }).then(function(r) { return r.text(); }).then(function(t) {
+        var d;
+        try { d = JSON.parse(t); } catch (e) { throw new Error('Сервер вернул неожиданный ответ'); }
+        if (d && (d.ok === false || d.success === false || d.status === 'error' || d.error)) throw new Error(String(d.error || d.message || 'Ошибка запроса'));
+        return d;
+      });
+    }
+    function roleLabel(v) { for (var i = 0; i < ROLES.length; i++) { if (ROLES[i].value === v) return ROLES[i].label; } return v || '—'; }
+    function isAdminUser() { return !!(currentUser && currentUser.role === 'admin' && __cred && isAdminAuthenticated); }
+    function adminAuth() {
+      if (!isAdminUser()) throw new Error('Недостаточно прав');
+      return { adminLogin: __cred.login, adminPassword: __cred.password };
+    }
+    function apiLogin(login, password) {
+      return apiPost({ action: 'login', login: login, password: password }).then(function(d) {
+        var u = d.user || d.data || d;
+        return { login: String(u.login || login), role: String(u.role || d.role || '').toLowerCase(), name: String(u.name || u.fullName || login) };
+      });
+    }
+    function apiListUsers() {
+      return Promise.resolve().then(function() { var a = adminAuth(); return apiPost({ action: 'listUsers', adminLogin: a.adminLogin, adminPassword: a.adminPassword }); }).then(function(d) {
+        var arr = d.users || d.data || d.list || (Array.isArray(d) ? d : []);
+        return arr.map(function(u) { return { username: String(u.login || u.username || ''), fullName: String(u.name || u.fullName || u.login || ''), role: String(u.role || '').toLowerCase(), position: roleLabel(String(u.role || '').toLowerCase()), status: 'approved' }; });
+      });
+    }
+    function apiAddUser(login, password, role, name) {
+      return Promise.resolve().then(function() { var a = adminAuth(); return apiPost({ action: 'addUser', adminLogin: a.adminLogin, adminPassword: a.adminPassword, login: login, password: password, role: role, name: name }); });
+    }
+    function apiDeleteUser(login) {
+      return Promise.resolve().then(function() { var a = adminAuth(); return apiPost({ action: 'deleteUser', adminLogin: a.adminLogin, adminPassword: a.adminPassword, login: login }); });
+    }
+    function apiChangePassword(login, password) {
+      return Promise.resolve().then(function() { var a = adminAuth(); return apiPost({ action: 'changePassword', adminLogin: a.adminLogin, adminPassword: a.adminPassword, login: login, password: password }); });
+    }
+    function refreshUsers() {
+      if (!isAdminUser()) return Promise.resolve();
+      return apiListUsers().then(function(list) { __staffCache = list; renderUsersList(); try { renderCabinet(); } catch (e) {} }).catch(function(e) { showToast('Не удалось загрузить список: ' + e.message); });
+    }
+    function completeLogin(user) {
+      var chain = Promise.resolve();
+      var X = window.__ctcSec;
+      if (user.role === 'admin' && X) {
+        var sec = X.get();
+        if (sec.requireKey && sec.keyHash) chain = chain.then(function() { return X.key(sec); });
+        if (sec.require2fa) chain = chain.then(function() { return X.mail(sec); });
+      }
+      return chain;
+    }
+    function finishLogin(user, password) {
+      currentUser = { login: user.login, role: user.role, name: user.name };
+      __cred = user.role === 'admin' ? { login: user.login, password: password } : null;
+      currentStaffUser = { username: user.login, fullName: user.name, position: roleLabel(user.role), role: user.role, status: 'approved', isAdmin: user.role === 'admin', canRefunds: user.role === 'refunds' || user.role === 'admin', canHr: user.role === 'hr', canDispatch: user.role === 'dispatch', canRental: user.role === 'rental' };
+      document.body.classList.add('is-staff');
+      document.getElementById('login-password').value = '';
+      document.getElementById('auth-modal').classList.add('hidden');
+      if (user.role === 'admin') unlockAdminMode(true);
+      syncAuthHeaderButton(); syncMailNav(); renderCabinet(); switchPageTab('cabinet');
+      showToast('Добро пожаловать, ' + user.name);
+      if (user.role === 'admin') refreshUsers();
+    }
+    function ctcLogout() {
+      currentUser = null; __cred = null; currentStaffUser = null; __staffCache = [];
+      document.body.classList.remove('is-staff');
+      if (isAdminAuthenticated) lockAdminMode();
+      ['login-username', 'login-password', 'old-password-input', 'new-password-input', 'admin-create-fullname', 'admin-create-username', 'admin-create-password'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = ''; });
+      try { syncAuthHeaderButton(); } catch (e) {}
+      try { syncMailNav(); } catch (e) {}
+      try { renderCabinet(); } catch (e) {}
+      try { renderUsersList(); } catch (e) {}
+      var cur = document.querySelector('.page-section:not(.hidden)');
+      if (cur && /^page-(cabinet|mail|admin_refunds)$/.test(cur.id)) switchPageTab('home');
+      openLoginGate();
+      showToast('Вы вышли из аккаунта');
+    }
+    function syncProfileUi() {
+      var f = document.getElementById('change-password-form');
+      if (!f) return;
+      var adm = isAdminUser();
+      f.style.display = adm ? '' : 'none';
+      var note = document.getElementById('pw-note');
+      if (!note) { note = document.createElement('div'); note.id = 'pw-note'; note.className = 'text-[11px] text-slate-500'; f.parentNode.insertBefore(note, f); }
+      note.textContent = adm ? '' : 'Смена пароля выполняется администратором.';
+      var hint = document.getElementById('pw-hint');
+      if (!hint) { var ni = document.getElementById('new-password-input'); if (ni) { ni.insertAdjacentHTML('afterend', '<div id="pw-hint" class="text-[11px] text-slate-500">Пароль: минимум 4 символа, без верхнего ограничения (буквы, цифры, символы).</div>'); } }
+    }
+    function renderUsersList() {
+      var box = document.getElementById('staff-management-list');
+      if (!box) return;
+      if (!isAdminUser()) { box.innerHTML = ''; return; }
+      var me = __cred.login;
+      box.innerHTML = '<div class="flex items-center justify-between"><div class="text-xs font-extrabold text-slate-800">Сотрудники (' + __staffCache.length + ')</div><button type="button" id="users-refresh-btn" class="px-2.5 py-1 rounded bg-slate-200 hover:bg-slate-300 text-xs font-bold">↻ Обновить список</button></div>' +
+        (__staffCache.length ? __staffCache.map(function(u) {
+          return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2"><div><b>' + escapeHtml(u.fullName) + '</b> (@' + escapeHtml(u.username) + ') <span class="ml-1 px-2 py-0.5 rounded bg-slate-200 text-[10px] font-bold">' + escapeHtml(roleLabel(u.role)) + '</span></div><div class="flex flex-wrap items-center gap-2 text-xs"><button type="button" data-user-pass="' + escapeHtml(u.username) + '" class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Сменить пароль</button><button type="button" data-user-del="' + escapeHtml(u.username) + '" class="px-2 py-1 rounded bg-rose-700 text-white font-bold"' + (u.username === me ? ' disabled style="opacity:.4"' : '') + '>Удалить</button></div></div>';
+        }).join('') : '<div class="text-slate-500">Сотрудников пока нет.</div>');
+    }
+    function fillRoleSelect() {
+      var sel = document.getElementById('admin-create-role');
+      if (sel) sel.innerHTML = ROLES.map(function(r) { return '<option value="' + r.value + '">' + escapeHtml(r.label) + '</option>'; }).join('');
+    }
+
+    var PHOTO_PLACEHOLDER = 'https://placehold.co/600x320/0f766e/ffffff?text=Photo';
+    function isBadPhoto(v) { return typeof v === 'string' && /^(data:image|blob:|file:)/i.test(v); }
+    function isValidPhotoPath(v) { return /^img\/[^\s\\:*?"<>|]+\.(jpe?g|png|webp|gif|svg|avif)$/i.test(v) || /^https:\/\/\S+$/i.test(v); }
+    function sanitizePhotos(obj) {
+      var changed = false;
+      (function walk(o) {
+        if (Array.isArray(o)) { for (var i = o.length - 1; i >= 0; i--) { if (isBadPhoto(o[i])) { o.splice(i, 1); changed = true; } else walk(o[i]); } return; }
+        if (o && typeof o === 'object') {
+          for (var k in o) {
+            if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+            if (isBadPhoto(o[k])) { o[k] = (typeof DEFAULT_STATE[k] === 'string') ? DEFAULT_STATE[k] : (/photo/i.test(k) ? PHOTO_PLACEHOLDER : ''); changed = true; }
+            else walk(o[k]);
+          }
+        }
+      })(obj);
+      return changed;
+    }
+    function askPhotoPath() {
+      var v = window.prompt('Укажите путь к фото: img/имя.jpg или ссылку https://…\n\nВажно: файл нужно заранее загрузить в папку img/ репозитория на GitHub (Add file → Upload files), иначе фото не откроются на телефонах и других компьютерах.', 'img/');
+      if (v === null) return null;
+      v = v.replace(/^\s+|\s+$/g, '');
+      if (!isValidPhotoPath(v)) { showToast('Допустимы пути вида img/bus-01.jpg или ссылки https://… (файлы с компьютера, blob:, file:, C:\\… не подходят)'); return null; }
+      return v;
+    }
+    function applyPhotoPath(path) {
+      if (activeImgArrayMeta) {
+        if (activeImgArrayMeta.arr === 'routes' && appState.routes[activeImgArrayMeta.idx]) {
+          appState.routes[activeImgArrayMeta.idx].photo = path;
+          appState.detailRoutePhoto = path;
+        } else if (activeImgArrayMeta.arr === 'suburbanRoutes' && appState.suburbanRoutes[activeImgArrayMeta.idx]) {
+          appState.suburbanRoutes[activeImgArrayMeta.idx].photo = path;
+        }
+      } else if (activeImgTargetKey) {
+        appState[activeImgTargetKey] = path;
+      }
+      saveAppState();
+      applyEditableFieldsToDom();
+      renderHomeRoutes();
+      renderSuburbanRoutes();
+      showToast('Фото сохранено: ' + path);
     }
 
     function gotoAttr(cat) {
@@ -2582,7 +2801,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         var ph = m.photos || [];
         h += '<article class="bg-white/95 rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">' +
           (ph[0] ? '<img src="' + ph[0] + '" alt="' + E(m.title) + '" data-rn-view="' + i + ':0" class="w-full h-52 object-cover cursor-zoom-in" />' : '<div class="h-52 bg-gradient-to-br from-teal-700 to-blue-900 flex items-center justify-center text-white font-black text-xl px-3 text-center">' + E(m.title) + '</div>') +
-          ((ph.length > 1 || ed) ? '<div class="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 border-b border-slate-100">' + ph.map(function(u, j) { return '<span class="relative"><img src="' + u + '" data-rn-view="' + i + ':' + j + '" class="w-14 h-10 object-cover rounded cursor-zoom-in border border-slate-200" alt="" />' + (ed ? '<button type="button" data-rn-pdel="' + i + ':' + j + '" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] leading-4">✕</button>' : '') + '</span>'; }).join('') + (ed ? '<label class="px-2 py-1 rounded bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold cursor-pointer">📷 Добавить фото<input type="file" accept="image/*" multiple class="hidden" data-rn-pin="' + i + '" /></label>' : '') + '</div>' : '') +
+          ((ph.length > 1 || ed) ? '<div class="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 border-b border-slate-100">' + ph.map(function(u, j) { return '<span class="relative"><img src="' + u + '" data-rn-view="' + i + ':' + j + '" class="w-14 h-10 object-cover rounded cursor-zoom-in border border-slate-200" alt="" />' + (ed ? '<button type="button" data-rn-pdel="' + i + ':' + j + '" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] leading-4">✕</button>' : '') + '</span>'; }).join('') + (ed ? '<button type="button" data-rn-padd="' + i + '" class="px-2 py-1 rounded bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold">📷 Добавить фото (img/… или https://)</button>' : '') + '</div>' : '') +
           '<div class="p-4 space-y-2 flex-1"><span class="inline-block px-2 py-0.5 rounded bg-teal-100 text-teal-900 font-bold text-[10px]"' + rnEd('cat', i) + '>' + E(m.category) + '</span><h3 class="text-lg font-black text-slate-900"' + rnEd('title', i) + '>' + E(m.title) + '</h3><ul class="text-xs text-slate-700 space-y-1 list-disc pl-4"' + rnEd('feat', i) + '>' + (m.features || []).map(function(f) { return '<li>' + E(f) + '</li>'; }).join('') + '</ul></div>' +
           '<div class="px-4 pb-4 flex items-center justify-between gap-2"><span class="font-extrabold text-teal-800 text-sm"' + rnEd('price', i) + '>' + E(m.price) + '</span><button type="button" data-rn-req="' + i + '" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">📝 Оставить заявку</button>' + (ed ? '<button type="button" data-rn-del="' + i + '" class="text-rose-600 text-[11px] font-bold">Удалить</button>' : '') + '</div></article>';
       });
@@ -2601,6 +2820,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     function refreshAll() {
+      try { sanitizePhotos(appState); } catch (e) {}
       var fns = [applyEditableFieldsToDom, renderHomeRoutes, renderBusModels, renderSuburbanRoutes, renderScheduleTable, renderLocalRoutes, renderRentals, applyNavOrder, applyPageVisibility, applyMaintenance, renderBaggage, syncExcelSuburbanEditor, renderCareersSection];
       fns.forEach(function(f) { try { f(); } catch (e) {} });
     }
@@ -2608,15 +2828,17 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     function pullPublished() {
       return fetch('site-state.json?v=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).then(function(pub) {
         window.__ctcPulled = true; try { applyMaintenance(); } catch (e) {}
-        if (!pub || typeof pub !== 'object') return;
-        if ((pub._publishedAt || 0) < (appState._savedAt || 0)) return;
+        if (!pub || typeof pub !== 'object') { setVerStamp('v12 • опубликованных данных нет'); return; }
+        if ((pub._publishedAt || 0) < (appState._savedAt || 0)) { setVerStamp('v12 • показаны ваши локальные правки (не опубликованы)'); return; }
         for (var k in pub) { if (Object.prototype.hasOwnProperty.call(pub, k)) appState[k] = pub[k]; }
+        sanitizePhotos(appState);
         refreshAll();
-      }).catch(function() { window.__ctcPulled = true; try { applyMaintenance(); } catch (e) {} });
+        setVerStamp('v12 • данные сайта от ' + fmtDT(new Date(pub._publishedAt)));
+      }).catch(function() { setVerStamp('v12 • не удалось загрузить данные сайта'); window.__ctcPulled = true; try { applyMaintenance(); } catch (e) {} });
     }
 
     function ghCfg() { try { return JSON.parse(localStorage.getItem('ctc_gh_v1')) || {}; } catch (e) { return {}; } }
-    function publishToGithub_raw(cfg) {
+    function publishToGithub_legacy(cfg) {
       var api = 'https://api.github.com/repos/' + cfg.repo + '/contents/site-state.json';
       var h = { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' };
       appState._savedAt = Date.now();
@@ -2684,7 +2906,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           '</div>' +
         '<div class="pt-1 space-y-1">' +
 ((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? '<img src="' + sr.photo + '" alt="Схема маршрута" data-sub-photo-view="' + i + '" class="w-full rounded-lg border border-slate-200 cursor-zoom-in" />' : '') +
-'<label class="admin-only-block inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold text-[10px] cursor-pointer">📷 ' + ((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? 'Заменить' : 'Загрузить') + ' фото схемы<input type="file" accept="image/*" class="hidden" data-sub-photo-input="' + i + '" /></label>' +
+'<button type="button" data-sub-padd="' + i + '" class="admin-only-block inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 font-bold text-[10px]">📷 Указать фото схемы (img/… или https://)</button>' +
 ((sr.photo && sr.photo.indexOf('placehold.co') < 0) ? ' <button type="button" data-sub-photo-del="' + i + '" class="admin-only-block px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-bold text-[10px]">Удалить фото</button>' : '') +
 '</div>' +
         '</div>';
@@ -3097,22 +3319,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     }
 
     function loadStaffAccounts() {
-      try {
-        var raw = localStorage.getItem(STAFF_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
+        return __staffCache;
       }
-    }
 
-    function saveStaffAccounts(list) {
-      try {
-        localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(list));
-      } catch (e) {}
-      setTimeout(upgradeLegacyPasswords, 0);
-    }
+      function saveStaffAccounts(list) {
+        __staffCache = list || [];
+      }
 
-    function loadRoleTemplates() {
+      function loadRoleTemplates() {
       try {
         var raw = localStorage.getItem(ROLE_TEMPLATES_STORAGE_KEY);
         if (raw) return JSON.parse(raw);
@@ -3224,7 +3438,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       document.getElementById('cabinet-hr-module').classList.toggle('hidden', !canHr);
       document.getElementById('cabinet-dispatch-module').classList.toggle('hidden', !canDispatch);
       document.getElementById('cabinet-mail-module').classList.remove('hidden');
-      document.getElementById('cabinet-staff-admin-module').classList.toggle('hidden', !isFullAdmin);
+      document.getElementById('cabinet-staff-admin-module').classList.toggle('hidden', !(isFullAdmin && isAdminUser()));
 
       if (canRefunds) {
         var refHtml = buildRefundCardsHtml(loadRefundRequests());
@@ -3317,7 +3531,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         mailBox._renderedMessages = filteredMail; mailBox._me = myUsername;
       }
 
-      if (isFullAdmin) {
+      if (isFullAdmin && isAdminUser()) {
         var tpls = loadRoleTemplates();
         var tplSel = document.getElementById('role-template-selector');
         if (tplSel) {
@@ -3327,7 +3541,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
             }).join('');
         }
 
-        var smBox = document.getElementById('staff-management-list');
+        renderUsersList();
+        var smBox = null;
         if (smBox) {
           smBox.innerHTML = staffList.length ? staffList.map(function(u, ui) {
             return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">' +
@@ -3353,9 +3568,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     function unlockAdminMode(silent) {
       isAdminAuthenticated = true;
       document.body.classList.add('is-admin');
-      try {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-      } catch (e) {}
+      
       applyEditableFieldsToDom();
       renderBusModels();
       renderHomeRoutes();
@@ -3521,7 +3734,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           if (activeImgTargetKey === 'detailRoutePhoto') {
             activeImgArrayMeta = { arr: 'routes', idx: selectedHomeRouteIndex };
           }
-          document.getElementById('global-image-picker').click();
+          var pth = askPhotoPath();
+          if (pth) applyPhotoPath(pth);
           return;
         }
       }
@@ -3745,7 +3959,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       setInterval(fetchAktauWeather, 600000);
 
       try {
-        if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+        if (false) {
           unlockAdminMode(true);
         }
       } catch (e) {}
@@ -3801,54 +4015,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         document.getElementById('pin-modal').classList.add('hidden');
       });
 
-      document.getElementById('admin-pin-submit-btn').addEventListener('click', function() {
-      var val = document.getElementById('admin-pin-input').value;
-      var err = document.getElementById('admin-pin-error');
-      var cred = getAdminCred(), legacy = null;
-      try { legacy = localStorage.getItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {}
-      var fail = function(msg) { err.textContent = msg; err.classList.remove('hidden'); };
-      var lk = lockLeft('ctc_lock_admin');
-      if (lk > 0) { fail('Слишком много попыток. Подождите ' + lk + ' с.'); return; }
-      var done = function() {
-        err.classList.add('hidden');
-        document.getElementById('admin-pin-input').value = '';
-        var c = document.getElementById('admin-pin-confirm'); if (c) c.value = '';
-        clearFail('ctc_lock_admin');
-        document.getElementById('pin-modal').classList.add('hidden');
-        unlockAdminMode(false);
-      };
-      var save = function(c, msg) { try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {} done(); showToast(msg); };
-      var broken = function() { fail('Не удалось проверить пароль (нужен https-адрес сайта)'); };
-      if (!cred && !legacy) {
-        var conf = document.getElementById('admin-pin-confirm').value;
-        if (val.length < 10) { fail('Пароль должен быть не короче 10 символов'); return; }
-        if (val !== conf) { fail('Пароли не совпадают'); return; }
-        makeCred(val).then(function(c) { save(c, 'Пароль администратора создан'); }).catch(broken);
-        return;
-      }
-      if (!cred && legacy) {
-        if (val === legacy) makeCred(val).then(function(c) { save(c, 'Пароль сохранён в защищённом виде. Рекомендуем сменить его на длинный.'); }).catch(broken);
-        else { regFail('ctc_lock_admin'); fail('Неверный пароль'); }
-        return;
-      }
-      checkCred(val, cred).then(function(ok) {
-        if (ok) done(); else { regFail('ctc_lock_admin'); fail('Неверный пароль'); }
-      }).catch(broken);
-    });
-
-    function syncPinModal() {
-      var m = document.getElementById('pin-modal');
-      if (!m || m.classList.contains('hidden')) return;
-      var first = false;
-      try { first = !getAdminCred() && !localStorage.getItem(ADMIN_PIN_STORAGE_KEY); } catch (e) {}
-      document.getElementById('admin-pin-confirm').classList.toggle('hidden', !first);
-      document.getElementById('admin-pin-hint').textContent = first ? 'Первый вход на этом устройстве: придумайте пароль администратора (не короче 10 символов). В коде сайта пароль не хранится.' : '';
-      document.getElementById('admin-pin-input').placeholder = first ? 'Новый пароль (10+ символов)' : 'Пароль администратора';
-    }
-    new MutationObserver(syncPinModal).observe(document.getElementById('pin-modal'), { attributes: true, attributeFilter: ['class'] });
-    syncPinModal();
-
-    document.getElementById('admin-exit-btn').addEventListener('click', lockAdminMode);
+      document.getElementById('admin-exit-btn').addEventListener('click', ctcLogout);
       document.getElementById('admin-export-html-btn').addEventListener('click', exportStandaloneHtml);
 
       document.getElementById('admin-sys-check-toggle-btn').addEventListener('click', function() {
@@ -3913,14 +4080,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       });
 
       document.getElementById('admin-change-pin-btn').addEventListener('click', function() {
+      if (!isAdminUser()) { showToast('Недостаточно прав'); return; }
       var cur = window.prompt('Текущий пароль администратора:');
       if (cur === null) return;
-      checkCred(cur, getAdminCred()).then(function(ok) {
-        if (!ok) { showToast('Текущий пароль неверный'); return; }
-        var np = window.prompt('Новый пароль администратора (не короче 10 символов):');
-        if (!np || np.length < 10) { showToast('Пароль не изменён: нужно минимум 10 символов'); return; }
-        makeCred(np).then(function(c) { try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); } catch (e) {} showToast('Пароль администратора обновлён'); });
-      }).catch(function() { showToast('Не удалось проверить пароль'); });
+      if (cur !== __cred.password) { showToast('Текущий пароль неверный'); return; }
+      var np = window.prompt('Новый пароль (минимум 4 символа, без верхнего ограничения):');
+      if (np === null) return;
+      if (String(np).length < 4) { showToast('Пароль не изменён: минимум 4 символа'); return; }
+      apiChangePassword(__cred.login, np).then(function() { __cred.password = np; showToast('Пароль администратора обновлён'); }).catch(function(e) { showToast('Ошибка: ' + e.message); });
     });
 
     document.getElementById('admin-reset-data-btn').addEventListener('click', function() {
@@ -4310,36 +4477,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         document.getElementById('mail-fullscreen-modal').classList.add('hidden');
       });
 
-      document.getElementById('admin-create-staff-btn').addEventListener('click', function() {
-        var fn = document.getElementById('admin-create-fullname').value.replace(/^\s+|\s+$/g, '');
-        var pos = document.getElementById('admin-create-pos').value.replace(/^\s+|\s+$/g, '');
-        var un = document.getElementById('admin-create-username').value.replace(/^\s+|\s+$/g, '');
-        var pw = document.getElementById('admin-create-password').value;
-        if (!fn || !pos || !un || !pw || pw.length < 8) {
-          showToast('Заполните все поля (пароль не короче 8 символов)');
-          return;
-        }
-        var list = loadStaffAccounts();
-        list.push({
-          fullName: fn,
-          position: pos,
-          username: un,
-          password: pw,
-          status: 'approved',
-          isAdmin: document.getElementById('admin-create-perm-admin').checked,
-          canRefunds: document.getElementById('admin-create-perm-refunds').checked,
-          canHr: document.getElementById('admin-create-perm-hr').checked,
-          canDispatch: document.getElementById('admin-create-perm-dispatch').checked,
-          canRental: !!(document.getElementById('admin-create-perm-rental') && document.getElementById('admin-create-perm-rental').checked)
-        });
-        saveStaffAccounts(list);
-        document.getElementById('admin-create-fullname').value = '';
-        document.getElementById('admin-create-pos').value = '';
-        document.getElementById('admin-create-username').value = '';
-        document.getElementById('admin-create-password').value = '';
-        renderCabinet();
-        showToast('Аккаунт сотрудника создан');
-      });
+      
 
       document.getElementById('save-role-template-btn').addEventListener('click', function() {
         var rName = document.getElementById('role-template-name-input').value.replace(/^\s+|\s+$/g, '');
@@ -4379,17 +4517,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           document.getElementById('profile-fullname').textContent = currentStaffUser.fullName;
           document.getElementById('profile-username').textContent = currentStaffUser.username;
           document.getElementById('profile-position').textContent = currentStaffUser.position;
+          syncProfileUi();
         } else {
           profBox.classList.add('hidden');
           formsBox.classList.remove('hidden');
-          document.getElementById('auth-modal-title').textContent = 'Вход и регистрация';
-          try {
-            var savedCreds = JSON.parse(localStorage.getItem(SAVED_CREDS_STORAGE_KEY) || 'null');
-            if (savedCreds) {
-              document.getElementById('login-username').value = savedCreds.u || '';
-              document.getElementById('login-password').value = '';
-            }
-          } catch (e) {}
+          document.getElementById('auth-modal-title').textContent = 'Вход для сотрудников';
+          document.getElementById('login-password').value = '';
         }
         modal.classList.remove('hidden');
       });
@@ -4446,56 +4579,30 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 
       document.getElementById('staff-login-form').addEventListener('submit', function(ev) {
       ev.preventDefault();
+      ev.stopImmediatePropagation();
       var un = document.getElementById('login-username').value.replace(/^\s+|\s+$/g, '');
       var pw = document.getElementById('login-password').value;
-      var lk = lockLeft('ctc_lock_staff');
-      if (lk > 0) { showToast('Слишком много попыток входа. Подождите ' + lk + ' с.'); return; }
-      var list = loadStaffAccounts(), cand = null;
-      for (var i = 0; i < list.length; i++) { if (list[i].username === un) { cand = list[i]; break; } }
-      var verify = cand ? (cand.cred ? checkCred(pw, cand.cred) : Promise.resolve(typeof cand.password === 'string' && cand.password === pw)) : checkCred(pw, null);
-      verify.then(function(ok) {
-        if (!ok) { regFail('ctc_lock_staff'); showToast('Неверный логин или пароль'); return; }
-        if (cand.status !== 'approved') { showToast('Ваш аккаунт ещё не подтверждён администратором'); return; }
-        clearFail('ctc_lock_staff');
-        currentStaffUser = cand;
-        if (document.getElementById('remember-staff-creds').checked) {
-          try { localStorage.setItem(SAVED_CREDS_STORAGE_KEY, JSON.stringify({ u: un })); } catch (e) {}
-        } else {
-          try { localStorage.removeItem(SAVED_CREDS_STORAGE_KEY); } catch (e) {}
-        }
-        document.getElementById('login-password').value = '';
-        document.getElementById('auth-modal').classList.add('hidden');
-        if (cand.isAdmin) unlockAdminMode(true);
-        syncMailNav();
-        renderCabinet();
-        switchPageTab('cabinet');
-        showToast('Добро пожаловать, ' + cand.fullName);
-        upgradeLegacyPasswords();
-      }).catch(function() { showToast('Не удалось проверить пароль (нужен https-адрес сайта)'); });
+      if (!un || !pw) { showToast('Введите логин и пароль'); return; }
+      apiLogin(un, pw).then(function(user) {
+        return completeLogin(user).then(function() { finishLogin(user, pw); });
+      }).catch(function(e) {
+        var m = e && e.message;
+        showToast(m && m !== 'cancel' ? m : 'Неверный логин или пароль');
+      });
     });
 
     document.getElementById('change-password-form').addEventListener('submit', function(ev) {
       ev.preventDefault();
-      if (!currentStaffUser) return;
+      if (!isAdminUser()) { showToast('Смена пароля выполняется администратором'); return; }
       var oldPw = document.getElementById('old-password-input').value;
       var newPw = document.getElementById('new-password-input').value;
-      if (newPw.length < 8) { showToast('Новый пароль должен быть не короче 8 символов'); return; }
-      var list = loadStaffAccounts(), idx = -1;
-      for (var i = 0; i < list.length; i++) { if (list[i].username === currentStaffUser.username) { idx = i; break; } }
-      if (idx < 0) return;
-      var u = list[idx];
-      var chk = u.cred ? checkCred(oldPw, u.cred) : Promise.resolve(typeof u.password === 'string' && u.password === oldPw);
-      chk.then(function(ok) {
-        if (!ok) { showToast('Старый пароль указан неверно'); return; }
-        return makeCred(newPw).then(function(c) {
-          var cur = loadStaffAccounts();
-          for (var j = 0; j < cur.length; j++) { if (cur[j].username === u.username) { cur[j].cred = c; delete cur[j].password; } }
-          currentStaffUser.cred = c; delete currentStaffUser.password;
-          saveStaffAccounts(cur);
-          ev.target.reset();
-          showToast('Пароль успешно изменён');
-        });
-      }).catch(function() { showToast('Не удалось изменить пароль'); });
+      if (oldPw !== __cred.password) { showToast('Старый пароль указан неверно'); return; }
+      if (String(newPw).length < 4) { showToast('Новый пароль: минимум 4 символа'); return; }
+      apiChangePassword(__cred.login, newPw).then(function() {
+        __cred.password = newPw;
+        ev.target.reset();
+        showToast('Пароль успешно изменён');
+      }).catch(function(e) { showToast('Ошибка: ' + e.message); });
     });
 
     document.getElementById('profile-go-cabinet-btn').addEventListener('click', function() {
@@ -4504,18 +4611,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       });
 
       function doStaffLogout() {
-        currentStaffUser = null;
-        document.body.classList.remove('is-staff');
-        document.getElementById('auth-modal').classList.add('hidden');
-        if (isAdminAuthenticated) {
-          lockAdminMode();
-        } else {
-          syncAuthHeaderButton();
-          var cur = document.querySelector('.page-section:not(.hidden)');
-          if (cur && cur.id === 'page-cabinet') switchPageTab('home');
-      else if (cur && cur.id === 'page-mail') switchPageTab('mail');
-          showToast('Вы вышли из аккаунта');
-        }
+        ctcLogout();
       }
 
       document.getElementById('profile-logout-btn').addEventListener('click', doStaffLogout);
@@ -4779,8 +4875,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       }
       function askKeyFile(sec) {
         return new Promise(function(res, rej) {
-          var ov = overlay('<div class="font-black text-base">🔑 Ключ-файл администратора</div><p class="text-xs text-slate-600">Выберите файл ключа (.ctckey), который хранится у вас на ноутбуке или телефоне.</p><input type="file" id="k-file" accept=".ctckey,application/json" class="text-xs" /><div id="k-msg" class="text-xs font-bold text-rose-600"></div><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">Отмена</button>');
-          ov.addEventListener('click', function(e) { if (e.target === ov || e.target.closest('[data-close-ov]')) rej(new Error('cancel')); });
+          var ov = overlay('<div class="font-black text-base">🔑 Ключ-файл администратора</div><p class="text-xs text-slate-600">Необязательная дополнительная проверка: выберите файл ключа (.ctckey) или нажмите «Пропустить».</p><input type="file" id="k-file" accept=".ctckey,application/json" class="text-xs" /><div id="k-msg" class="text-xs font-bold text-rose-600"></div><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">Пропустить (необязательно)</button>');
+          ov.addEventListener('click', function(e) { if (e.target === ov || e.target.closest('[data-close-ov]')) { ov.remove(); res(); }; });
           ov.querySelector('#k-file').addEventListener('change', function(e) {
             var f = e.target.files[0]; if (!f) return;
             var r = new FileReader();
@@ -4817,42 +4913,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
           }).catch(function() { showToast('Не удалось отправить код на почту. Проверьте настройки EmailJS.'); rej(new Error('send')); });
         });
       }
-      function firstRunAdmin() {
-        var cls = 'w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs';
-        var ov = overlay('<div class="font-black text-base">Первый вход администратора</div><p class="text-xs text-slate-600">Придумайте пароль (не короче 10 символов). В коде сайта пароль не хранится.</p><input id="fa-p1" type="password" autocomplete="new-password" placeholder="Пароль администратора" class="' + cls + '" /><input id="fa-p2" type="password" autocomplete="new-password" placeholder="Повторите пароль" class="' + cls + '" /><input id="fa-mail" value="' + escapeHtml(secGet().email) + '" class="' + cls + '" /><div id="fa-msg" class="text-xs font-bold text-rose-600"></div><button type="button" id="fa-ok" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Создать и войти</button>');
-        ov.querySelector('#fa-ok').addEventListener('click', function() {
-          var p1 = ov.querySelector('#fa-p1').value, p2 = ov.querySelector('#fa-p2').value, mail = ov.querySelector('#fa-mail').value.trim(), msg = ov.querySelector('#fa-msg');
-          if (p1.length < 10) { msg.textContent = 'Пароль должен быть не короче 10 символов'; return; }
-          if (p1 !== p2) { msg.textContent = 'Пароли не совпадают'; return; }
-          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { msg.textContent = 'Укажите корректный e-mail'; return; }
-          makeCred(p1).then(function(c) {
-            try { localStorage.setItem(ADMIN_CRED_STORAGE_KEY, JSON.stringify(c)); } catch (e) {}
-            var sec = secGet(); sec.email = mail; secSet(sec);
-            ov.remove(); finishAdminLogin();
-            showToast('Пароль создан. Рекомендуем в «🔐 Безопасность» включить ключ-файл и код из почты.');
-          }).catch(function() { msg.textContent = 'Нужен защищённый адрес сайта (https)'; });
-        });
-      }
-      function adminLogin(pw) {
-        var sec = secGet(), cred = getAdminCred();
-        var lk = lockLeft('ctc_lock_admin');
-        if (lk > 0) { showToast('Слишком много попыток. Подождите ' + lk + ' с.'); return; }
-        if (!cred) { firstRunAdmin(); return; }
-        checkCred(pw, cred).then(function(ok) {
-          if (!ok) { regFail('ctc_lock_admin'); showToast('Неверный логин или пароль'); return; }
-          var chain = Promise.resolve();
-          if (sec.requireKey && sec.keyHash) chain = chain.then(function() { return askKeyFile(sec); });
-          if (sec.require2fa) chain = chain.then(function() { return askEmailCode(sec); });
-          chain.then(finishAdminLogin).catch(function() { showToast('Вход отменён или не пройден'); });
-        }).catch(function() { showToast('Не удалось проверить пароль (нужен https-адрес сайта)'); });
-      }
-      document.getElementById('staff-login-form').addEventListener('submit', function(ev) {
-        var un = document.getElementById('login-username').value.replace(/^\s+|\s+$/g, '');
-        if (un.toLowerCase() === String(secGet().user).toLowerCase()) {
-          ev.preventDefault(); ev.stopImmediatePropagation();
-          adminLogin(document.getElementById('login-password').value);
-        }
-      }, true);
       var mtClicks = 0, mtTimer = null;
       document.addEventListener('click', function(e) {
         if (!(e.target.closest && e.target.closest('#maint-logo'))) return;
@@ -4889,7 +4949,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         var m = appState.maintenance = appState.maintenance || { on: false, title: '', message: '', photos: {} };
         m.photos = m.photos || {};
         var cls = 'w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs', SN = { winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень' };
-        var ov = overlay('<div class="font-black text-base">🛠 Технические работы</div><p class="text-xs text-slate-600">Когда режим включён, гости видят заставку с городом Актау, а вы и вошедшие сотрудники работаете с сайтом как обычно. Чтобы заставку увидели все, режим нужно опубликовать (это делается кнопкой ниже, если подключён GitHub).</p><button type="button" id="mt-toggle" class="w-full px-3 py-2.5 rounded-xl text-sm font-extrabold ' + (m.on ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') + '">' + (m.on ? 'ВЫКЛЮЧИТЬ технические работы' : 'ВКЛЮЧИТЬ технические работы') + '</button><input id="mt-t" value="' + escapeHtml(m.title) + '" class="' + cls + '" /><textarea id="mt-m" rows="3" class="' + cls + '">' + escapeHtml(m.message) + '</textarea><div class="text-[11px] font-bold">Фон по сезонам (фото Актау с дрона). Без фото показывается иллюстрация:</div>' + Object.keys(SN).map(function(k) { return '<label class="flex items-center gap-2 text-[11px]"><span class="w-12 font-bold">' + SN[k] + '</span><input type="file" accept="image/*" data-mt-photo="' + k + '" class="text-[11px] flex-1" />' + (m.photos[k] ? '<span class="text-emerald-700 font-bold">✓</span>' : '') + '</label>'; }).join('') + '<div id="mt-msg" class="text-xs font-bold text-slate-600"></div><div class="flex gap-2"><button type="button" id="mt-save" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Сохранить текст</button><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold ml-auto">Закрыть</button></div>');
+        var ov = overlay('<div class="font-black text-base">🛠 Технические работы</div><p class="text-xs text-slate-600">Когда режим включён, гости видят заставку с городом Актау, а вы и вошедшие сотрудники работаете с сайтом как обычно. Чтобы заставку увидели все, режим нужно опубликовать (это делается кнопкой ниже, если подключён GitHub).</p><button type="button" id="mt-toggle" class="w-full px-3 py-2.5 rounded-xl text-sm font-extrabold ' + (m.on ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') + '">' + (m.on ? 'ВЫКЛЮЧИТЬ технические работы' : 'ВКЛЮЧИТЬ технические работы') + '</button><input id="mt-t" value="' + escapeHtml(m.title) + '" class="' + cls + '" /><textarea id="mt-m" rows="3" class="' + cls + '">' + escapeHtml(m.message) + '</textarea><div class="text-[11px] font-bold">Фон по сезонам (фото Актау с дрона): укажите путь img/… или ссылку https://…. Файл заранее загрузите в папку img/ на GitHub. Без фото показывается иллюстрация:</div>' + Object.keys(SN).map(function(k) { return '<label class="flex items-center gap-2 text-[11px]"><span class="w-12 font-bold">' + SN[k] + '</span><input type="text" data-mt-photo="' + k + '" value="' + escapeHtml(m.photos[k] || '') + '" placeholder="img/' + k + '.jpg или https://…" class="text-[11px] flex-1 border border-slate-300 rounded px-1.5 py-1" /></label>'; }).join('') + '<div id="mt-msg" class="text-xs font-bold text-slate-600"></div><div class="flex gap-2"><button type="button" id="mt-save" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Сохранить текст</button><button type="button" data-close-ov class="px-3 py-1.5 rounded-lg bg-slate-200 text-xs font-bold ml-auto">Закрыть</button></div>');
         var msg = ov.querySelector('#mt-msg');
         var pub = function() {
           var c = ghCfg();
@@ -4906,7 +4966,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         ov.querySelector('#mt-save').addEventListener('click', function() { m.title = ov.querySelector('#mt-t').value; m.message = ov.querySelector('#mt-m').value; saveAppState(); pub(); });
         ov.addEventListener('change', function(e) {
           var inp = e.target.closest('[data-mt-photo]'); if (!inp) return;
-          readFileAsDataUrl(inp.files[0], 1500, function(url) { if (!url) return; m.photos[inp.getAttribute('data-mt-photo')] = url; saveAppState(); msg.textContent = 'Фото сохранено'; });
+          var pv = (inp.value || '').trim(); if (pv && !isValidPhotoPath(pv)) { showToast('Допустимы пути вида img/winter.jpg или ссылки https://…'); return; } m.photos[inp.getAttribute('data-mt-photo')] = pv; saveAppState(); msg.textContent = 'Фото сохранено';
         });
       });
       applyMaintenance();
@@ -4957,6 +5017,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         window.addEventListener('afterprint', function() { var sh = document.getElementById('ctc-print-sheet'); if (sh) sh.remove(); });
       })();
       try { renderBaggage(); applyLanguageUi(); } catch (e) {}
+      setVerStamp('v12');
             // ===== v11: автопубликация и индикатор =====
       var apcb = document.getElementById('autopub-cb');
       if (apcb) {
@@ -4970,6 +5031,60 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       }
       window.addEventListener('beforeunload', function(e) {
         if (isAdminAuthenticated && window.__ctcDirty) { e.preventDefault(); e.returnValue = ''; }
+      });
+            // ===== v13: сотрудники через API, фото по путям =====
+      try {
+        [STAFF_STORAGE_KEY, SAVED_CREDS_STORAGE_KEY, ADMIN_CRED_STORAGE_KEY, 'ctc_lock_staff', 'ctc_lock_admin'].forEach(function(k) { localStorage.removeItem(k); });
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      } catch (e) {}
+      window.__ctcSec = { get: secGet, key: askKeyFile, mail: askEmailCode };
+      fillRoleSelect();
+      var rmb = document.getElementById('remember-staff-creds');
+      if (rmb && rmb.parentElement) rmb.parentElement.style.display = 'none';
+      if (sanitizePhotos(appState)) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+        refreshAll();
+        showToast('Ранее загруженные файлы-фото заменены заглушками. Укажите пути img/… или ссылки https://… (файлы заранее загрузите в папку img/ на GitHub).');
+      }
+      document.getElementById('admin-create-staff-btn').addEventListener('click', function() {
+        if (!isAdminUser()) { showToast('Недостаточно прав'); return; }
+        var name = document.getElementById('admin-create-fullname').value.replace(/^\s+|\s+$/g, '');
+        var login = document.getElementById('admin-create-username').value.replace(/^\s+|\s+$/g, '');
+        var pw = document.getElementById('admin-create-password').value;
+        var role = document.getElementById('admin-create-role').value;
+        if (!name || !login || !role) { showToast('Заполните ФИО, логин и роль'); return; }
+        if (String(pw).length < 4) { showToast('Пароль: минимум 4 символа'); return; }
+        apiAddUser(login, pw, role, name).then(function() {
+          document.getElementById('admin-create-fullname').value = '';
+          document.getElementById('admin-create-username').value = '';
+          document.getElementById('admin-create-password').value = '';
+          showToast('Сотрудник создан');
+          return refreshUsers();
+        }).catch(function(e) { showToast('Ошибка: ' + e.message); });
+      });
+      document.addEventListener('click', function(e) {
+        var t = e.target; if (!t.closest) return;
+        var b;
+        if ((b = t.closest('#users-refresh-btn'))) { refreshUsers(); return; }
+        if ((b = t.closest('[data-user-pass]'))) {
+          if (!isAdminUser()) { showToast('Недостаточно прав'); return; }
+          var lg = b.getAttribute('data-user-pass');
+          var np = window.prompt('Новый пароль для ' + lg + ' (минимум 4 символа, без верхнего ограничения):');
+          if (np === null) return;
+          if (String(np).length < 4) { showToast('Пароль не изменён: минимум 4 символа'); return; }
+          apiChangePassword(lg, np).then(function() { if (lg === __cred.login) __cred.password = np; showToast('Пароль изменён'); }).catch(function(er) { showToast('Ошибка: ' + er.message); });
+          return;
+        }
+        if ((b = t.closest('[data-user-del]'))) {
+          if (!isAdminUser()) { showToast('Недостаточно прав'); return; }
+          var dl = b.getAttribute('data-user-del');
+          if (dl === __cred.login) { showToast('Нельзя удалить собственную учётную запись'); return; }
+          if (!confirm('Удалить сотрудника ' + dl + '?')) return;
+          apiDeleteUser(dl).then(function() { showToast('Сотрудник удалён'); return refreshUsers(); }).catch(function(er) { showToast('Ошибка: ' + er.message); });
+          return;
+        }
+        if ((b = t.closest('[data-sub-padd]'))) { var sp = askPhotoPath(); if (sp) { appState.suburbanRoutes[+b.getAttribute('data-sub-padd')].photo = sp; saveAppState(); renderSuburbanRoutes(); showToast('Фото схемы сохранено'); } return; }
+        if ((b = t.closest('[data-rn-padd]'))) { var rp = askPhotoPath(); if (rp) { appState.rentals[+b.getAttribute('data-rn-padd')].photos.push(rp); saveAppState(); renderRentals(); } return; }
       });
       // ===== ДОБАВЛЕНО: фото схем, печать писем, автоподбор шрифта =====
       function hasPh(u) { return !!u && u.indexOf('placehold.co') < 0; }
